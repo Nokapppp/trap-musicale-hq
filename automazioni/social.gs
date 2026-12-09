@@ -249,11 +249,15 @@ function igGet_(path, params) {
 function igGetAll_(reqs) {
   const base = sp_('IG_MODE') === 'instagram' ? SOCIAL.IG_GRAPH : SOCIAL.FB_GRAPH, tok = encodeURIComponent(sp_('IG_TOKEN'));
   const out = [];
-  for (let i = 0; i < reqs.length; i += 40) {
-    const rs = UrlFetchApp.fetchAll(reqs.slice(i, i + 40).map(x => {
+  const N = 8;   // Google limita le chiamate parallele verso lo stesso host
+  for (let i = 0; i < reqs.length; i += N) {
+    const batch = reqs.slice(i, i + N).map(x => {
       const q = Object.keys(x[1] || {}).map(k => k + '=' + encodeURIComponent(x[1][k])).join('&');
       return { url: base + x[0] + '?' + q + (q ? '&' : '') + 'access_token=' + tok, muteHttpExceptions: true };
-    }));
+    });
+    let rs;
+    try { rs = UrlFetchApp.fetchAll(batch); } catch (e) { Utilities.sleep(3000); rs = UrlFetchApp.fetchAll(batch); }
+    if (i + N < reqs.length) Utilities.sleep(400);
     rs.forEach(r => { try { const j = JSON.parse(r.getContentText() || '{}'); out.push(j.error ? null : j); } catch (e) { out.push(null); } });
   }
   return out;
