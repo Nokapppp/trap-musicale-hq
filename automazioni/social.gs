@@ -99,11 +99,19 @@ function igCallback_(req) {
       ? 'Accesso riuscito. Pagine condivise: ' + pages.map(pg => pg.name).join(', ') + ', ma nessuna ha un Instagram professionale collegato. Collega @' + want + ' a una di queste Pagine e rifai il collegamento.'
       : 'Accesso riuscito, ma nessun Instagram né Pagina Facebook condivisi. Rifai il collegamento e scegli @' + want + ' e la sua Pagina.'); }
     list.forEach(x => { if (!x.username) { try { x.username = igGet_('/' + x.id, { fields: 'username' }).username; } catch (e) {} } });
-    const pick = list.find(x => String(x.username || '').toLowerCase() === want);
-    if (!pick) { ripristina(); return page_('Accesso riuscito, ma tra gli account condivisi (' + list.map(x => '@' + (x.username || x.id)).join(', ') + ') non c\'è @' + want + '. Rifai il collegamento e sceglilo.'); }
-    if (pick.pageToken) setSp_('IG_TOKEN', pick.pageToken);
-    setSp_('IG_USER_ID', pick.id);
-    return page_('Instagram (' + PROFILO_ + ') collegato: @' + (pick.username || pick.id) + '. Puoi chiudere questa pagina.');
+    ripristina();
+    // Ogni account condiviso va nel profilo che ha quel nome utente (qualunque link sia stato usato).
+    const fatti = [];
+    profili_().forEach(pr => {
+      PROFILO_ = pr;
+      const w = sp_('IG_USERNAME').toLowerCase().replace(/^@/, '');
+      const pk = w && list.find(x => String(x.username || '').toLowerCase() === w);
+      if (!pk) return;
+      setSp_('IG_TOKEN', pk.pageToken || tok); setSp_('IG_MODE', ''); setSp_('IG_USER_ID', pk.id);
+      fatti.push('@' + pk.username + ' (' + pr + ')');
+    });
+    if (!fatti.length) return page_('Accesso riuscito, ma gli account condivisi (' + list.map(x => '@' + (x.username || x.id)).join(', ') + ') non corrispondono a nessun profilo (atteso @' + want + '). Rifai il collegamento con l\'account giusto.');
+    return page_('Instagram collegato: ' + fatti.join(', ') + '. Puoi chiudere questa pagina.');
   } catch (e) { return page_('Errore Instagram: ' + e.message); }
 }
 
