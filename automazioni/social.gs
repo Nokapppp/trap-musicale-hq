@@ -288,15 +288,21 @@ function instagram_(from, to) {
     next = j.paging && j.paging.cursors && j.paging.next ? ME + '/media' : '';
     params = Object.assign({}, params, { after: j.paging && j.paging.cursors && j.paging.cursors.after });
   }
-  const MET = ['views', 'reach', 'saved', 'shares', 'total_interactions', 'ig_reels_avg_watch_time', 'profile_visits', 'follows'];
+  // Una sola richiesta per post con tutte le metriche adatte al tipo (molto più veloce);
+  // se Instagram la rifiuta, si riprova con un gruppo di metriche valide per tutti i tipi.
   const list = posts.slice(0, SOCIAL.MAX_POSTS);
-  const res = igGetAll_([].concat.apply([], list.map(p => MET.map(m => ['/' + p.id + '/insights', { metric: m }]))));
+  const metFor = p => p.media_product_type === 'REELS' ? 'views,reach,saved,shares,total_interactions,ig_reels_avg_watch_time'
+    : p.media_product_type === 'STORY' ? 'views,reach,shares,total_interactions,profile_visits,follows'
+    : 'views,reach,saved,shares,total_interactions,profile_visits,follows';
+  const res = igGetAll_(list.map(p => ['/' + p.id + '/insights', { metric: metFor(p) }]));
+  const miss = []; res.forEach((r, i) => { if (!r) miss.push(i); });
+  if (miss.length) igGetAll_(miss.map(i => ['/' + list[i].id + '/insights', { metric: 'reach,saved,shares,total_interactions' }])).forEach((r, k) => { res[miss[k]] = r; });
   const out = list.map((p, i) => {
     const s = { id: p.id, date: p.timestamp, type: p.media_product_type === 'REELS' ? 'Reel' : p.media_product_type === 'STORY' ? 'Storia' : p.media_type === 'CAROUSEL_ALBUM' ? 'Carosello' : p.media_type === 'VIDEO' ? 'Video' : 'Foto',
       text: String(p.caption || '').slice(0, 220), url: p.permalink, thumb: p.thumbnail_url || (p.media_type === 'IMAGE' ? p.media_url : ''), likes: p.like_count, comments: p.comments_count };
-    MET.forEach((m, k) => {
-      try { const j = res[i * MET.length + k]; const d = j && (j.data || [])[0];
-        if (d) s[m === 'saved' ? 'saves' : m === 'ig_reels_avg_watch_time' ? 'avg_watch_s' : m] = m === 'ig_reels_avg_watch_time' ? Math.round((d.values[0].value || 0) / 100) / 10 : (d.values ? d.values[0].value : d.total_value && d.total_value.value); } catch (e) {}
+    ((res[i] && res[i].data) || []).forEach(d => {
+      try { const m = d.name; const v = d.values ? d.values[0].value : d.total_value && d.total_value.value;
+        s[m === 'saved' ? 'saves' : m === 'ig_reels_avg_watch_time' ? 'avg_watch_s' : m] = m === 'ig_reels_avg_watch_time' ? Math.round((v || 0) / 100) / 10 : v; } catch (e) {}
     });
     return s;
   });
