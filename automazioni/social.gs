@@ -290,6 +290,15 @@ function instagram_(from, to) {
       const res = ((((j.data || [])[0] || {}).total_value || {}).breakdowns || [])[0];
       audience[b] = (res && res.results || []).map(x => ({ k: (x.dimension_values || []).join(' '), v: x.value })).sort((p, q) => q.v - p.v).slice(0, 10); } catch (e) {}
   });
+  // Ultimi 30 giorni giorno per giorno + ore in cui i follower sono online.
+  const daily = {}, nowS = Math.floor(Date.now() / 1000), s30 = nowS - 29 * 86400;
+  [['followers', 'follower_count'], ['reach', 'reach']].forEach(([key, met]) => {
+    try { const j = igGet_(ME + '/insights', { metric: met, period: 'day', since: s30, until: nowS });
+      const d = (j.data || [])[0]; if (d && d.values) daily[key] = d.values.map(v => [String(v.end_time || '').slice(0, 10), Number(v.value) || 0]); } catch (e) {}
+  });
+  let online = null;
+  try { const j = igGet_(ME + '/insights', { metric: 'online_followers', period: 'lifetime', since: nowS - 2 * 86400, until: nowS });
+    const vals = ((j.data || [])[0] || {}).values || []; for (let i = vals.length - 1; i >= 0; i--) { if (vals[i].value && Object.keys(vals[i].value).length) { online = vals[i].value; break; } } } catch (e) {}
   const posts = [];
   let next = ME + '/media', params = { fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,thumbnail_url,media_url', limit: 25 };
   while (next && posts.length < SOCIAL.MAX_POSTS) {
@@ -317,7 +326,7 @@ function instagram_(from, to) {
     return s;
   });
   return { account: { username: a.username, name: a.name, bio: a.biography, website: a.website, followers: a.followers_count, following: a.follows_count, posts: a.media_count, picture: a.profile_picture_url },
-    week: week, audience: audience, posts: out };
+    week: week, audience: audience, posts: out, daily: daily, online: online };
 }
 
 /* ---------- TikTok (anche account personale) ---------- */
