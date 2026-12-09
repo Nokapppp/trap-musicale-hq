@@ -27,6 +27,7 @@
 
 const SOCIAL = {
   FB_GRAPH: 'https://graph.facebook.com/v23.0',
+  IG_GRAPH: 'https://graph.instagram.com/v23.0',
   get IG_APP_ID() { return prop_('IG_APP_ID'); },
   get IG_CONFIG_ID() { return prop_('IG_CONFIG_ID'); },
   TT_API: 'https://open.tiktokapis.com/v2',
@@ -54,6 +55,15 @@ function collegaInstagramCommunity() { collegaInstagram_('community'); }
 function collegaInstagram_(p) {
   PROFILO_ = p;
   if (!prop_('IG_APP_SECRET')) throw new Error('Manca IG_APP_SECRET nelle Proprietà script.');
+  if (prop_('INSTA_APP_ID')) {
+    // Accesso diretto con Instagram (account professionale, nessuna Pagina Facebook necessaria).
+    if (!prop_('INSTA_APP_SECRET')) throw new Error('Manca INSTA_APP_SECRET nelle Proprietà script.');
+    const st = ScriptApp.newStateToken().withMethod('instaCallback_').withArgument('p', p).withTimeout(3600).createToken();
+    const u = 'https://www.instagram.com/oauth/authorize?client_id=' + prop_('INSTA_APP_ID') + '&redirect_uri=' + encodeURIComponent(redirectUri_())
+      + '&response_type=code&force_reauth=true&scope=' + encodeURIComponent('instagram_business_basic,instagram_business_manage_insights') + '&state=' + encodeURIComponent(st);
+    Logger.log('Profilo ' + p + ' – apri questo link ed entra con l\'Instagram @' + sp_('IG_USERNAME') + ':\n' + u);
+    return;
+  }
   const state = ScriptApp.newStateToken().withMethod('igCallback_').withArgument('p', p).withTimeout(3600).createToken();
   const url = 'https://www.facebook.com/v23.0/dialog/oauth?client_id=' + SOCIAL.IG_APP_ID + '&config_id=' + SOCIAL.IG_CONFIG_ID
     + '&override_default_response_type=true&response_type=code&redirect_uri=' + encodeURIComponent(redirectUri_())
@@ -93,6 +103,35 @@ function igCallback_(req) {
     setSp_('IG_USER_ID', pick.id);
     return page_('Instagram (' + PROFILO_ + ') collegato: @' + (pick.username || pick.id) + '. Puoi chiudere questa pagina.');
   } catch (e) { return page_('Errore Instagram: ' + e.message); }
+}
+
+function instaCallback_(req) {
+  PROFILO_ = String(req.parameter.p || profili_()[0]);
+  try {
+    const code = String(req.parameter.code || '').replace(/#_$/, '');
+    if (!code) return page_('Instagram non collegato: ' + (req.parameter.error_description || req.parameter.error || 'nessun codice'));
+    const r = UrlFetchApp.fetch('https://api.instagram.com/oauth/access_token', { method: 'post', muteHttpExceptions: true,
+      payload: { client_id: prop_('INSTA_APP_ID'), client_secret: prop_('INSTA_APP_SECRET'), grant_type: 'authorization_code', redirect_uri: redirectUri_(), code: code } });
+    const j0 = JSON.parse(r.getContentText() || '{}'); const j = (j0.data && j0.data[0]) || j0;
+    if (!j.access_token) return page_('Instagram non collegato: ' + r.getContentText().slice(0, 300));
+    let tok = j.access_token;
+    const lr = JSON.parse(UrlFetchApp.fetch(SOCIAL.IG_GRAPH.replace(/\/v[\d.]+$/, '') + '/access_token?grant_type=ig_exchange_token&client_secret=' + encodeURIComponent(prop_('INSTA_APP_SECRET'))
+      + '&access_token=' + encodeURIComponent(tok), { muteHttpExceptions: true }).getContentText() || '{}');
+    if (lr.access_token) tok = lr.access_token;
+    setSp_('IG_MODE', 'instagram'); setSp_('IG_TOKEN', tok); setSp_('IG_TOKEN_AT', String(Date.now()));
+    const me = igGet_('/me', { fields: 'user_id,username' });
+    const want = sp_('IG_USERNAME').toLowerCase().replace(/^@/, '');
+    if (want && String(me.username || '').toLowerCase() !== want) { setSp_('IG_TOKEN', ''); return page_('Sei entrato come @' + me.username + ', ma questo profilo è @' + want + '. Esci da Instagram e rifai il collegamento con l\'account giusto.'); }
+    setSp_('IG_USER_ID', String(me.user_id || me.id));
+    return page_('Instagram (' + PROFILO_ + ') collegato: @' + me.username + '. Puoi chiudere questa pagina.');
+  } catch (e) { return page_('Errore Instagram: ' + e.message); }
+}
+// Il token Instagram dura 60 giorni: lo rinnova ogni settimana durante l'export.
+function instaRinnova_() {
+  if (sp_('IG_MODE') !== 'instagram' || !sp_('IG_TOKEN')) return;
+  if (Date.now() - Number(sp_('IG_TOKEN_AT') || 0) < 24 * 3600 * 1000) return;
+  const j = JSON.parse(UrlFetchApp.fetch(SOCIAL.IG_GRAPH.replace(/\/v[\d.]+$/, '') + '/refresh_access_token?grant_type=ig_refresh_token&access_token=' + encodeURIComponent(sp_('IG_TOKEN')), { muteHttpExceptions: true }).getContentText() || '{}');
+  if (j.access_token) { setSp_('IG_TOKEN', j.access_token); setSp_('IG_TOKEN_AT', String(Date.now())); }
 }
 
 function collegaTikTok() { collegaTikTok_(profili_()[0]); }
@@ -151,7 +190,7 @@ function esportaProfilo_() {
   const vals = {};
   const tryIt = (name, fn) => { try { rep[name] = fn(); } catch (e) { rep.errors.push(name + ': ' + String(e.message || e).slice(0, 300)); } };
 
-  if (sp_('IG_TOKEN') && sp_('IG_USER_ID')) tryIt('instagram', () => instagram_(from, to));
+  if (sp_('IG_TOKEN') && sp_('IG_USER_ID')) tryIt('instagram', () => { instaRinnova_(); return instagram_(from, to); });
   if (sp_('TT_REFRESH')) tryIt('tiktok', () => tiktok_(from, to, prev && prev.tiktok));
   tryIt('youtube', () => youtube_(from, to, prev && prev.youtube));
 
@@ -201,7 +240,7 @@ function put_(o, k, v) { if (typeof v === 'number' && isFinite(v)) o[k] = v; }
 /* ---------- Instagram (account Creator/Business) ---------- */
 function igGet_(path, params) {
   const q = Object.keys(params || {}).map(k => k + '=' + encodeURIComponent(params[k])).join('&');
-  const r = UrlFetchApp.fetch(SOCIAL.FB_GRAPH + path + '?' + q + (q ? '&' : '') + 'access_token=' + encodeURIComponent(sp_('IG_TOKEN')), { muteHttpExceptions: true });
+  const r = UrlFetchApp.fetch((sp_('IG_MODE') === 'instagram' ? SOCIAL.IG_GRAPH : SOCIAL.FB_GRAPH) + path + '?' + q + (q ? '&' : '') + 'access_token=' + encodeURIComponent(sp_('IG_TOKEN')), { muteHttpExceptions: true });
   const j = JSON.parse(r.getContentText() || '{}');
   if (j.error) throw new Error((j.error.message || 'errore') + ' [' + path + ']');
   return j;
