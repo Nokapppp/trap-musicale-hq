@@ -1,0 +1,39 @@
+rules_version = '2';
+// Trap Musicale HQ – chi può leggere e scrivere.
+// L'owner (Gabriele) è l'unico che gestisce il team: aggiunge, rinomina o toglie persone.
+// Deve essere la stessa email di "owner" in config.js.
+// Tutti i membri del team leggono e scrivono il resto (attività, scadenze, calendario, marketing, file).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    function isOwner() { return signedIn() && email() == 'nokapmerch@gmail.com'; }
+    function isMember() { return isOwner() || (signedIn() && exists(/databases/$(database)/documents/members/$(email()))); }
+
+    // Team: lo leggono tutti i membri; solo l'owner aggiunge, rinomina o toglie persone.
+    match /members/{mail} {
+      allow read: if isMember() || (signedIn() && email() == mail);
+      allow create, update, delete: if isOwner();
+    }
+
+    // Configurazione: la cartella Drive la scrive l'owner (o lo script Drive);
+    // le note dei canali social le aggiornano tutti i membri.
+    match /config/channels { allow read, write: if isMember(); }
+    match /config/{id} {
+      allow read: if isMember();
+      allow write: if isOwner();
+    }
+
+    match /tasks/{id}     { allow read, write: if isMember(); }
+    match /deadlines/{id} { allow read, write: if isMember(); }
+    match /events/{id}    { allow read, write: if isMember(); }
+    match /posts/{id}     { allow read, write: if isMember(); }
+    match /campaigns/{id} { allow read, write: if isMember(); }
+    match /metrics/{id}   { allow read, write: if isMember(); }
+    match /uploads/{id}   { allow read, write: if isMember(); }
+    match /links/{id}     { allow read, write: if isMember(); }
+
+    // Tutto il resto è chiuso.
+    match /{path=**} { allow read, write: if false; }
+  }
+}

@@ -1,0 +1,236 @@
+/* =====================================================================
+ * TRAP MUSICALE HQ – DRIVE AUTOMATICO + PROMEMORIA
+ * Va in un progetto Apps Script dell'account nokapmerch@gmail.com
+ * (lo stesso account che possiede il progetto Firebase).
+ *
+ * Cosa fa:
+ *  - riceve i file caricati dal sito e li salva in "Caricamenti"
+ *    (solo se chi carica è nel team);
+ *  - ogni 15 minuti smista i file: prima la destinazione, poi il formato;
+ *  - ogni mattina alle 9 manda a ciascuno un'email con le sue attività
+ *    e scadenze dei prossimi giorni (solo se ne ha).
+ *
+ * PRIMA CONFIGURAZIONE (una volta sola) – vedi GUIDA.md, passo 6
+ * 1. Incolla qui sotto PROJECT_ID e API_KEY (gli stessi di config.js).
+ * 2. Esegui "installa": crea le cartelle e i timer. Autorizza quando chiede.
+ * 3. Esegui il deploy come App web (Esegui come: me · Chi ha accesso: chiunque).
+ * 4. Esegui "collegaSito": scrive nel sito la cartella e l'indirizzo dello script.
+ * ===================================================================== */
+
+const HQ = {
+  NOME: 'Trap Musicale',
+  PROJECT_ID: 'INCOLLA_QUI',          // config.js → firebase.projectId
+  API_KEY: 'INCOLLA_QUI',             // config.js → firebase.apiKey
+  OWNER: 'nokapmerch@gmail.com',
+  SITO: 'https://nokapppp.github.io/trap-musicale-hq/',
+  MAX_MB: 35
+};
+const DESTS = ['01 Audio', '02 Foto', '03 Video', '04 Grafiche', '05 Social', '06 Live', '07 Testi', '08 Documenti', '09 Altro'];
+// Le destinazioni si cambiano dal sito (Impostazioni → Drive): qui le leggiamo, con DESTS come riserva.
+function dests_() {
+  try {
+    const r = UrlFetchApp.fetch(FS_ROOT() + '/config/settings', { headers: auth_(), muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) {
+      const L = fromFs_({ mapValue: { fields: JSON.parse(r.getContentText()).fields || {} } }).dests;
+      if (L && L.length) return L.map((x, i) => ('0' + (i + 1)).slice(-2) + ' ' + String(x).split(/\s+[–-]\s+/)[0].trim());
+    }
+  } catch (e) {}
+  return DESTS;
+}
+function aggiornaCartelle_(root) {
+  const urls = {}; dests_().forEach(d => urls[d] = cartella_(root, d).getUrl());
+  const j = JSON.stringify(urls);
+  if (j !== prop_('DEST_URLS')) { setProp_('DEST_URLS', j); if (prop_('LINKED')) fsPatch_(FS_ROOT() + '/config/drive', { destUrls: j }); }
+  return urls;
+}
+const FORMATS = [['Immagini', 'jpg jpeg png webp gif heic heif tif tiff bmp'], ['Video', 'mp4 mov m4v webm avi mkv'],
+  ['Audio', 'mp3 wav aif aiff m4a flac ogg'], ['Progetti audio', 'als logicx ptx flp cpr rpp zip'],
+  ['Grafiche', 'svg ai eps psd psb indd fig procreate'], ['PDF', 'pdf'], ['Documenti', 'doc docx txt rtf pages odt xls xlsx csv key ppt pptx']];
+const FS_ROOT = () => 'https://firestore.googleapis.com/v1/projects/' + HQ.PROJECT_ID + '/databases/(default)/documents';
+const prop_ = k => PropertiesService.getScriptProperties().getProperty(k) || '';
+const setProp_ = (k, v) => PropertiesService.getScriptProperties().setProperty(k, String(v));
+
+/* ---------- installazione ---------- */
+function installa() {
+  const root = cartella_(null, HQ.NOME + ' HQ');
+  const up = cartella_(root, 'Caricamenti');
+  setProp_('ROOT_ID', root.getId()); setProp_('UP_ID', up.getId());
+  aggiornaCartelle_(root);
+  ScriptApp.getProjectTriggers().filter(t => ['smista', 'promemoria'].indexOf(t.getHandlerFunction()) >= 0).forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('smista').timeBased().everyMinutes(15).create();
+  ScriptApp.newTrigger('promemoria').timeBased().everyDays(1).atHour(9).inTimezone('Europe/Rome').create();
+  Logger.log('Cartella pronta: ' + root.getUrl());
+  Logger.log('Ora fai il deploy come App web, poi esegui "collegaSito".');
+}
+function collegaSito() {
+  const url = ScriptApp.getService().getUrl();
+  if (!url) throw new Error('Prima fai il deploy come App web (Esegui il deployment → Nuovo deployment → App web).');
+  if (!prop_('UP_ID')) throw new Error('Prima esegui "installa".');
+  const root = DriveApp.getFolderById(prop_('ROOT_ID'));
+  fsWrite_(FS_ROOT() + '/config/drive', { folderId: prop_('UP_ID'), folderUrl: root.getUrl(), uploadsUrl: DriveApp.getFolderById(prop_('UP_ID')).getUrl(), uploadUrl: url, destUrls: prop_('DEST_URLS'), updatedAt: Date.now() });
+  setProp_('LINKED', '1');
+  Logger.log('Sito collegato. Indirizzo caricamenti: ' + url);
+}
+function cartella_(parent, name) {
+  const it = parent ? parent.getFoldersByName(name) : DriveApp.getRootFolder().getFoldersByName(name);
+  if (it.hasNext()) return it.next();
+  return parent ? parent.createFolder(name) : DriveApp.createFolder(name);
+}
+
+/* ---------- caricamento dal sito ---------- */
+function doPost(e) {
+  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  try {
+    const b = JSON.parse(e.postData.contents);
+    const email = chiE_(b.idToken);
+    if (!email) return out({ ok: false, error: 'not_signed_in' });
+    if (!nelTeam_(email)) return out({ ok: false, error: 'not_member' });
+    if (b.action === 'search') return out({ ok: true, files: cerca_(String(b.q || ''), String(b.dest || '')) });
+    const bytes = Utilities.base64Decode(b.data || '');
+    if (bytes.length > HQ.MAX_MB * 1024 * 1024) return out({ ok: false, error: 'too_big' });
+    const name = String(b.name || 'file').replace(/[\/\\]/g, '-').slice(0, 180);
+    const blob = Utilities.newBlob(bytes, String(b.mimeType || 'application/octet-stream').slice(0, 100), name);
+    const f = DriveApp.getFolderById(prop_('UP_ID')).createFile(blob);
+    f.setDescription((String(b.description || '').slice(0, 200) + ' · caricato da ' + email).trim());
+    return out({ ok: true, id: f.getId(), url: f.getUrl() });
+  } catch (err) {
+    return out({ ok: false, error: String(err.message || err).slice(0, 200) });
+  }
+}
+function doGet() { return ContentService.createTextOutput('Trap Musicale HQ · Drive attivo'); }
+// Verifica il token di accesso del sito con Google (Firebase Auth) e restituisce l'email.
+function chiE_(idToken) {
+  if (!idToken) return '';
+  const r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + encodeURIComponent(HQ.API_KEY),
+    { method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: idToken }), muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return '';
+  const u = (JSON.parse(r.getContentText()).users || [])[0];
+  return u && u.emailVerified && u.email ? String(u.email).toLowerCase() : '';
+}
+function nelTeam_(email) {
+  if (email === HQ.OWNER) return true;
+  const r = UrlFetchApp.fetch(FS_ROOT() + '/members/' + encodeURIComponent(email), { headers: auth_(), muteHttpExceptions: true });
+  return r.getResponseCode() === 200;
+}
+
+/* ---------- ricerca nella cartella del gruppo ---------- */
+// Cerca per nome e per contenuto (Drive legge anche il testo di PDF e documenti) solo dentro la cartella HQ.
+function cerca_(q, dest) {
+  q = q.trim().slice(0, 80);
+  const rootId = prop_('ROOT_ID'), out = [], esc = s => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const query = 'trashed = false and mimeType != "application/vnd.google-apps.folder"' + (q ? " and (title contains '" + esc(q) + "' or fullText contains '" + esc(q) + "')" : '');
+  const it = DriveApp.searchFiles(query);
+  const cache = {};
+  let seen = 0;
+  while (it.hasNext() && out.length < 60 && seen < 400) {
+    const f = it.next(); seen++;
+    const path = percorso_(f, rootId, cache);
+    if (!path) continue;
+    if (dest && path[0] !== dest) continue;
+    out.push({ name: f.getName(), url: f.getUrl(), path: path.join(' / '), mime: f.getMimeType(), size: f.getSize(),
+      date: Utilities.formatDate(f.getLastUpdated(), 'Europe/Rome', 'yyyy-MM-dd'), id: f.getId() });
+  }
+  return out.sort((a, b) => a.date < b.date ? 1 : -1);
+}
+// Restituisce il percorso dentro la cartella HQ (es. ["02 Foto", "Immagini"]) oppure null se il file è fuori.
+function percorso_(f, rootId, cache) {
+  const ps = f.getParents();
+  if (!ps.hasNext()) return null;
+  let p = ps.next(); const path = [];
+  for (let i = 0; i < 8; i++) {
+    const id = p.getId();
+    if (id === rootId) return path;
+    if (cache[id] === null) return null;
+    path.unshift(p.getName());
+    const up = p.getParents();
+    if (!up.hasNext()) { cache[id] = null; return null; }
+    p = up.next();
+  }
+  return null;
+}
+
+/* ---------- smistamento ogni 15 minuti ---------- */
+function smista() {
+  const up = DriveApp.getFolderById(prop_('UP_ID')), root = DriveApp.getFolderById(prop_('ROOT_ID'));
+  const D = Object.keys(aggiornaCartelle_(root)), bySlug = {};
+  D.forEach(d => bySlug[slug_(d.slice(3))] = d);
+  const files = up.getFiles();
+  let n = 0;
+  while (files.hasNext() && n < 200) {
+    const f = files.next(); n++;
+    const m = f.getName().match(/^\d{8}_([a-z0-9-]+)_/);
+    const dest = (m && bySlug[m[1]]) || D[D.length - 1];
+    const ext = (f.getName().split('.').pop() || '').toLowerCase();
+    const fmt = (FORMATS.find(x => x[1].split(' ').indexOf(ext) >= 0) || ['Altro'])[0];
+    f.moveTo(cartella_(cartella_(root, dest), fmt));
+  }
+}
+function slug_(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+
+/* ---------- promemoria ogni mattina ---------- */
+function promemoria() {
+  const tz = 'Europe/Rome', today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const inDays = d => Math.round((new Date(d + 'T12:00:00Z') - new Date(today + 'T12:00:00Z')) / 864e5);
+  const per = {};
+  const add = (x, line) => {
+    const who = [x.ownerEmail].concat((x.helpers || []).map(h => h.email)).filter(Boolean).map(e => String(e).toLowerCase());
+    who.forEach(e => (per[e] = per[e] || []).push(line));
+  };
+  leggiTutto_('tasks').forEach(t => {
+    if (t.status === 'done' || !/^\d{4}-\d{2}-\d{2}$/.test(t.due || '')) return;
+    const n = inDays(t.due);
+    if (n <= 2) add(t, '• ' + t.title + ' – ' + (n < 0 ? 'in ritardo di ' + (-n) + ' giorni' : n === 0 ? 'entro oggi' : n === 1 ? 'entro domani' : 'entro dopodomani'));
+  });
+  leggiTutto_('deadlines').forEach(d => {
+    if (d.status === 'done' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date || '')) return;
+    const n = inDays(d.date);
+    if (n >= 0 && n <= 3) add(d, '• Scadenza: ' + d.title + ' – ' + (n === 0 ? 'oggi' : n === 1 ? 'domani' : 'tra ' + n + ' giorni'));
+  });
+  Object.keys(per).forEach(email => {
+    MailApp.sendEmail({ to: email, name: HQ.NOME + ' HQ', subject: HQ.NOME + ' HQ – cosa c\'è da fare',
+      body: 'Ciao,\n\necco le tue cose dei prossimi giorni:\n\n' + per[email].join('\n') + '\n\nApri l\'HQ: ' + HQ.SITO + '\n' });
+  });
+}
+
+/* ---------- Firestore (con i permessi dell'account dello script) ---------- */
+function auth_() { return { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }; }
+function toFsVal_(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsVal_) } };
+  if (typeof v === 'object') return { mapValue: { fields: toFsFields_(v) } };
+  return { stringValue: String(v) };
+}
+function toFsFields_(o) { const f = {}; Object.keys(o).forEach(k => f[k] = toFsVal_(o[k])); return f; }
+function fromFs_(v) {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fromFs_);
+  if ('mapValue' in v) { const o = {}; Object.keys(v.mapValue.fields || {}).forEach(k => o[k] = fromFs_(v.mapValue.fields[k])); return o; }
+  return null;
+}
+function fsWrite_(url, obj) {
+  const r = UrlFetchApp.fetch(url, { method: 'patch', contentType: 'application/json', payload: JSON.stringify({ fields: toFsFields_(obj) }), headers: auth_(), muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('Scrittura sul sito non riuscita ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+}
+// Aggiorna solo i campi indicati, lasciando gli altri come sono.
+function fsPatch_(url, obj) {
+  const mask = Object.keys(obj).map(k => 'updateMask.fieldPaths=' + k).join('&');
+  const r = UrlFetchApp.fetch(url + '?' + mask, { method: 'patch', contentType: 'application/json', payload: JSON.stringify({ fields: toFsFields_(obj) }), headers: auth_(), muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('Scrittura sul sito non riuscita ' + r.getResponseCode());
+}
+function leggiTutto_(col) {
+  const out = []; let tok = '';
+  do {
+    const r = UrlFetchApp.fetch(FS_ROOT() + '/' + col + '?pageSize=300' + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), { headers: auth_(), muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) break;
+    const j = JSON.parse(r.getContentText());
+    (j.documents || []).forEach(d => out.push(fromFs_({ mapValue: { fields: d.fields || {} } })));
+    tok = j.nextPageToken || '';
+  } while (tok);
+  return out;
+}
