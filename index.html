@@ -146,6 +146,16 @@ h3{margin:0;font-size:14px;font-weight:700}
 .mk svg{width:100%;height:42px;margin-top:6px;display:block}
 .mk svg polyline{fill:none;stroke:var(--ink);stroke-width:1.5;vector-effect:non-scaling-stroke}
 .mk svg circle{fill:var(--ink)}
+.mk .dl.up{color:var(--ink)}
+.bars{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.bar{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:10px;align-items:center;font-size:12.5px}
+.bar .bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .bt{height:8px;background:var(--line)}.bar .bt i{display:block;height:100%;background:var(--ink)}
+.bar .bv{font-variant-numeric:tabular-nums;font-weight:700;min-width:44px;text-align:right}
+.cols{display:flex;align-items:flex-end;gap:2px;height:110px;margin-top:12px}
+.cols span{flex:1;height:100%;display:flex;align-items:flex-end}.cols i{display:block;width:100%;background:var(--ink);min-height:2px}
+.colax{display:flex;justify-content:space-between;margin-top:4px}
+.tips{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 .tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .tbl th,.tbl td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 .tbl td.n,.tbl th.n{text-align:right;font-variant-numeric:tabular-nums}
@@ -602,7 +612,83 @@ function socialReport(only){const r=S.metrics.filter(m=>m.scale==='social'&&m.re
     return `<div class="box soc"><h3>${esc(CH[k].name)} ${a.username||a.handle?`<span class="note">${esc(a.username?'@'+a.username:a.handle)}</span>`:''}</h3>
       <div class="sostats">${rows.filter(([,v])=>typeof v==='number').map(([l,v])=>`<span><b>${fmtNum(v)}</b>${esc(l)}</span>`).join('')}</div>
       ${top.length?`<div class="note">I più visti: ${top.map(p=>safeUrl(p.url)?`<a class="linkish dark" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">${esc(String(p.text||p.type||'post').slice(0,40))}</a> (${fmtNum(p.views||p.reach||0)})`:esc(String(p.text||'').slice(0,40))).join(' · ')}</div>`:''}</div>`};
-  return `<section><div class="sec-head"><h2>Export automatico</h2><span class="note">Settimana dal ${esc(fmtDate(r.period))}</span></div><div class="grid2">${P.map(k=>acc(k,rep[k])).join('')}</div></section>`}
+  return `<section><div class="sec-head"><h2>Export automatico</h2><span class="note">Settimana dal ${esc(fmtDate(r.period))}${only?'':' · analisi completa nella pagina di ogni canale'}</span></div><div class="grid2">${P.map(k=>acc(k,rep[k])).join('')}</div></section>`}
+/* ---- analisi approfondita (dati dell'export automatico) ---- */
+function socReports(){return S.metrics.filter(m=>m.scale==='social'&&m.report&&inProf(m)).sort((a,b)=>a.period>b.period?-1:1).map(m=>{try{return {period:m.period,rep:JSON.parse(m.report)}}catch(e){return null}}).filter(Boolean)}
+const pct=(a,b)=>typeof a==='number'&&b?a/b*100:null;
+const fmtPct=v=>v==null?'—':v.toLocaleString('it-IT',{maximumFractionDigits:1})+'%';
+const GG=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+function anaTile(l,v,pv,o){o=o||{};const d=typeof v==='number'&&typeof pv==='number'?v-pv:null;const dp=d!=null&&pv?d/pv*100:null;
+  return `<div class="mk"><span class="note">${esc(l)}</span><span class="v">${o.pct?fmtPct(v):fmtNum(v)}</span><span class="dl ${d==null?'':d>=0?'up':'down'}">${d==null?(o.sub||'&nbsp;'):(d>=0?'▲ +':'▼ ')+(o.pct?d.toLocaleString('it-IT',{maximumFractionDigits:1})+' punti':fmtNum(d)+(dp!=null?' ('+(dp>=0?'+':'')+dp.toFixed(0)+'%)':''))+' vs sett. prima'}</span></div>`}
+function bars(rows,o){o=o||{};if(!rows.length)return `<p class="note">${o.empty||'Nessun dato.'}</p>`;const mx=Math.max(...rows.map(r=>r[1]||0))||1;
+  return `<div class="bars">${rows.map(r=>`<div class="bar"><span class="bl">${esc(r[0])}</span><span class="bt"><i style="width:${Math.max(2,(r[1]||0)/mx*100)}%"></i></span><span class="bv">${o.fmt?o.fmt(r[1]):fmtNum(r[1])}</span></div>`).join('')}</div>`}
+function colChart(pts,o){o=o||{};if(!pts.length)return '';const mx=Math.max(...pts.map(p=>p[1]||0))||1;
+  return `<div class="cols" role="img" aria-label="${esc(o.label||'')}">${pts.map(p=>`<span title="${esc(p[0])}: ${fmtNum(p[1])}"><i style="height:${Math.max(2,(p[1]||0)/mx*100)}%"></i></span>`).join('')}</div><div class="colax note"><span>${esc(o.a||pts[0][0])}</span><span>${esc(o.b||pts[pts.length-1][0])}</span></div>`}
+function postEng(p){const i=(p.likes||0)+(p.comments||0)+(p.shares||0)+(p.saves||0);return p.reach?i/p.reach*100:null}
+function anaPosts(k,posts){const key=S.anaSort||'date';const val=p=>key==='eng'?postEng(p):key==='date'?p.date:p[key];
+  const L=posts.slice().sort((a,b)=>{const x=val(a),y=val(b);return (y==null?-1e18:y)>(x==null?-1e18:x)?1:(y==null?-1e18:y)<(x==null?-1e18:x)?-1:0});
+  const cols=[['date','Data'],['views','Visual.'],['reach','Copertura'],['likes','Like'],['comments','Comm.'],['shares','Condiv.'],['saves','Salvati'],['eng','Coinvolg.']].filter(([c])=>c==='date'||c==='eng'||posts.some(p=>typeof p[c]==='number'));
+  return `<div class="filters" style="margin:0 0 10px">${cols.map(([c,l])=>`<button class="chip ${key===c?'on':''}" data-act="anasort" data-k="${c}" type="button">${l}</button>`).join('')}</div>
+  <div class="scroll box" style="padding:0"><table class="tbl"><thead><tr><th>Post</th><th>Tipo</th>${cols.map(([c,l])=>c==='date'?'':`<th class="n">${l}</th>`).join('')}</tr></thead><tbody>${L.slice(0,S.anaAll?999:15).map(p=>`<tr><td>${safeUrl(p.url)?`<a class="linkish dark" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">`:''}${esc(p.date?fmtDate(String(p.date).slice(0,10)):'')} · ${esc(String(p.text||'').slice(0,34)||'senza testo')}${safeUrl(p.url)?'</a>':''}</td><td>${esc(p.type||'')}</td>${cols.map(([c])=>c==='date'?'':`<td class="n">${c==='eng'?fmtPct(postEng(p)):fmtNum(p[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${L.length>15?`<div style="text-align:center;margin-top:10px"><button class="linkish dark" data-act="anaall" type="button">${S.anaAll?'Mostra meno':'Mostra tutti i '+L.length}</button></div>`:''}`}
+function socialAnalysis(k){const R=socReports().filter(r=>r.rep[k]);if(!R.length)return '';
+  const x=R[0].rep[k],px=R[1]&&R[1].rep[k],a=x.account||{},w=x.week||{},pa=px&&px.account||{},pw=px&&px.week||{};
+  const posts=(x.posts||[]).filter(p=>p&&p.date),V=p=>typeof p.views==='number'?p.views:p.reach;
+  // KPI della settimana
+  let tiles='';
+  if(k==='instagram'){const er=pct(w.total_interactions,w.reach),per=pct(pw.total_interactions,pw.reach),rr=pct(w.reach,a.followers),prr=pct(pw.reach,pa.followers);
+    tiles=[anaTile('Follower',a.followers,pa.followers),anaTile('Copertura',w.reach,pw.reach),anaTile('Visualizzazioni',w.views,pw.views),anaTile('Interazioni',w.total_interactions,pw.total_interactions),
+      anaTile('Account coinvolti',w.accounts_engaged,pw.accounts_engaged),anaTile('Tasso di coinvolgimento',er,per,{pct:1,sub:'interazioni / copertura'}),anaTile('Copertura sui follower',rr,prr,{pct:1,sub:'quanti follower raggiungi'}),
+      anaTile('Visite al profilo',w.profile_views,pw.profile_views),anaTile('Tocchi sul link',w.profile_links_taps,pw.profile_links_taps),anaTile('Nuovi follower',w.follows,pw.follows),anaTile('Smesso di seguire',w.unfollows,pw.unfollows),
+      anaTile('Like',w.likes,pw.likes),anaTile('Commenti',w.comments,pw.comments),anaTile('Condivisioni',w.shares,pw.shares),anaTile('Salvataggi',w.saves,pw.saves),anaTile('Risposte',w.replies,pw.replies)].join('')}
+  else if(k==='tiktok')tiles=[anaTile('Follower',a.followers,pa.followers),anaTile('Like totali',a.likes,pa.likes),anaTile('Video',a.videos,pa.videos),anaTile('Visualizzazioni sett.',w.views,pw.views),anaTile('Nuovi follower',w.followers,pw.followers)].join('');
+  else tiles=[anaTile('Iscritti',a.subscribers,pa.subscribers),anaTile('Visualizzazioni sett.',w.views,pw.views),anaTile('Minuti visti',w.minutes,pw.minutes),anaTile('Nuovi iscritti',w.subs_gained,pw.subs_gained)].join('');
+  // storico settimanale dagli export
+  const hist=R.slice().reverse().map(r=>{const y=r.rep[k];return {p:r.period,f:(y.account||{}).followers||(y.account||{}).subscribers,v:(y.week||{}).views,r:(y.week||{}).reach}});
+  // cosa funziona
+  const byType={};posts.forEach(p=>{const t=p.type||'Post';(byType[t]=byType[t]||[]).push(p)});
+  const avg=(L,f)=>{const v=L.map(f).filter(n=>typeof n==='number');return v.length?v.reduce((s,n)=>s+n,0)/v.length:null};
+  const typeRows=Object.entries(byType).map(([t,L])=>[t+' ('+L.length+')',avg(L,V)]).sort((p,q)=>(q[1]||0)-(p[1]||0));
+  const typeEng=Object.entries(byType).map(([t,L])=>[t,avg(L,postEng)]).filter(r=>r[1]!=null).sort((p,q)=>q[1]-p[1]);
+  const dow={},hr={};posts.forEach(p=>{const d=new Date(p.date);if(isNaN(d))return;const g=(d.getDay()+6)%7,h=d.getHours(),s=h<6?'Notte (0-6)':h<12?'Mattina (6-12)':h<15?'Pranzo (12-15)':h<19?'Pomeriggio (15-19)':'Sera (19-24)';
+    (dow[g]=dow[g]||[]).push(p);(hr[s]=hr[s]||[]).push(p)});
+  const dowRows=GG.map((g,i)=>[g+(dow[i]?' ('+dow[i].length+')':''),dow[i]?avg(dow[i],V):0]);
+  const hrRows=['Mattina (6-12)','Pranzo (12-15)','Pomeriggio (15-19)','Sera (19-24)','Notte (0-6)'].filter(s=>hr[s]).map(s=>[s+' ('+hr[s].length+')',avg(hr[s],V)]);
+  const bestD=dowRows.filter(r=>r[1]).sort((p,q)=>q[1]-p[1])[0],bestH=hrRows.slice().sort((p,q)=>q[1]-p[1])[0],bestT=typeRows[0];
+  // frequenza di pubblicazione (ultime 8 settimane)
+  const now=Date.now(),freq=[];for(let i=7;i>=0;i--){const s=now-(i+1)*7*864e5,e=now-i*7*864e5;freq.push([i?i+' sett. fa':'ultima',posts.filter(p=>{const t=+new Date(p.date);return t>=s&&t<e}).length])}
+  const perWeek=freq.reduce((s,f)=>s+f[1],0)/8;
+  const avgV=avg(posts,V),avgE=avg(posts,postEng);
+  const tips=[];
+  if(bestT&&typeRows.length>1)tips.push(`I ${esc(bestT[0].replace(/ \(\d+\)$/,''))} portano più visualizzazioni (media ${fmtNum(Math.round(bestT[1]))}).`);
+  if(bestD)tips.push(`Il giorno che rende di più è il ${esc(bestD[0].replace(/ \(\d+\)$/,''))}.`);
+  if(bestH)tips.push(`La fascia oraria migliore è ${esc(bestH[0].replace(/ \(\d+\)$/,'').toLowerCase())}.`);
+  if(posts.length)tips.push(`Pubblichi in media ${perWeek.toLocaleString('it-IT',{maximumFractionDigits:1})} contenuti a settimana.`);
+  // pubblico
+  const au=x.audience||{},aud=b=>(au[b]||[]).map(r=>[r.k,r.v]);
+  const gmap={F:'Donne',M:'Uomini',U:'Non specificato'};
+  const daily=x.daily||{},online=x.online;
+  return `<section><div class="sec-head"><h2>Analisi ${esc(CH[k]?.name||k)}</h2><span class="note">Settimana dal ${esc(fmtDate(R[0].period))}${px?' · confronto con quella prima':''}</span></div>
+    <div class="mkgrid">${tiles}</div></section>
+    ${hist.length>1?`<section><div class="sec-head"><h2>Andamento settimanale</h2></div><div class="grid2">
+      ${hist.some(h=>typeof h.f==='number')?`<div class="box"><h3>Follower</h3>${colChart(hist.filter(h=>typeof h.f==='number').map(h=>[fmtDate(h.p),h.f]),{label:'Follower per settimana'})}</div>`:''}
+      ${hist.some(h=>typeof h.v==='number')?`<div class="box"><h3>Visualizzazioni</h3>${colChart(hist.filter(h=>typeof h.v==='number').map(h=>[fmtDate(h.p),h.v]),{label:'Visualizzazioni per settimana'})}</div>`:''}</div></section>`:''}
+    ${(daily.followers||[]).length||(daily.reach||[]).length?`<section><div class="sec-head"><h2>Ultimi 30 giorni</h2></div><div class="grid2">
+      ${(daily.followers||[]).length?`<div class="box"><h3>Nuovi follower al giorno</h3>${colChart(daily.followers.map(d=>[fmtDate(d[0]),d[1]]),{label:'Nuovi follower al giorno'})}</div>`:''}
+      ${(daily.reach||[]).length?`<div class="box"><h3>Copertura al giorno</h3>${colChart(daily.reach.map(d=>[fmtDate(d[0]),d[1]]),{label:'Copertura al giorno'})}</div>`:''}</div></section>`:''}
+    ${posts.length?`<section><div class="sec-head"><h2>Cosa funziona</h2><span class="note">Ultimi ${posts.length} contenuti · media ${fmtNum(avgV==null?null:Math.round(avgV))} visualizzazioni · coinvolgimento ${fmtPct(avgE)}</span></div>
+      ${tips.length?`<div class="box" style="margin-bottom:16px"><ul class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ul></div>`:''}
+      <div class="grid2"><div class="box"><h3>Visualizzazioni medie per tipo</h3>${bars(typeRows.map(r=>[r[0],r[1]==null?0:Math.round(r[1])]))}</div>
+        ${typeEng.length?`<div class="box"><h3>Coinvolgimento per tipo</h3>${bars(typeEng,{fmt:fmtPct})}</div>`:''}
+        <div class="box"><h3>Per giorno di pubblicazione</h3>${bars(dowRows.map(r=>[r[0],r[1]==null?0:Math.round(r[1])]))}</div>
+        <div class="box"><h3>Per fascia oraria</h3>${bars(hrRows.map(r=>[r[0],r[1]==null?0:Math.round(r[1])]))}</div>
+        <div class="box"><h3>Contenuti pubblicati a settimana</h3>${colChart(freq,{label:'Contenuti per settimana',a:'8 sett. fa',b:'ultima'})}</div></div></section>
+    <section><div class="sec-head"><h2>Tutti i contenuti</h2><span class="note">Tocca un titolo per ordinare</span></div>${anaPosts(k,posts)}</section>`:''}
+    ${['age','gender','city','country'].some(b=>(au[b]||[]).length)||online?`<section><div class="sec-head"><h2>Pubblico</h2><span class="note">Chi ti segue</span></div><div class="grid2">
+      ${(au.age||[]).length?`<div class="box"><h3>Età</h3>${bars(aud('age').sort((p,q)=>p[0]>q[0]?1:-1))}</div>`:''}
+      ${(au.gender||[]).length?`<div class="box"><h3>Genere</h3>${bars(aud('gender').map(r=>[gmap[r[0]]||r[0],r[1]]))}</div>`:''}
+      ${(au.city||[]).length?`<div class="box"><h3>Città</h3>${bars(aud('city'))}</div>`:''}
+      ${(au.country||[]).length?`<div class="box"><h3>Paesi</h3>${bars(aud('country').map(r=>{let n=r[0];try{n=new Intl.DisplayNames(['it'],{type:'region'}).of(r[0])||r[0]}catch(e){}return [n,r[1]]}))}</div>`:''}
+      ${online?`<div class="box"><h3>Quando sono online</h3>${colChart(Object.keys(online).sort((p,q)=>p-q).map(h=>[h+':00',online[h]]),{label:'Follower online per ora',a:'0:00',b:'23:00'})}</div>`:''}</div></section>`:''}`}
 function mkTable(){const D=S.metrics.filter(m=>m.scale===S.mkScale&&m.values&&inProf(m)).sort((a,b)=>a.period>b.period?-1:1);if(!D.length)return '';
   const K=[...new Set(D.flatMap(m=>Object.keys(m.values)))];
   return `<section><div class="sec-head"><h2>Tutti i dati</h2><span class="note">Tocca una riga per correggerla</span></div><div class="scroll box" style="padding:0"><table class="tbl"><thead><tr><th>Periodo</th>${K.map(k=>`<th class="n">${esc(k)}</th>`).join('')}</tr></thead>
@@ -623,7 +709,7 @@ function viewChannel(id){const c=CH[id];if(!c)return viewMarketing();const info=
       <div class="box"><h3>Regole del canale</h3><p class="note" style="white-space:pre-line;margin:8px 0 0">${info.rules?esc(info.rules):'Non ancora scritte.'}</p></div>
       <div style="grid-column:1/-1;text-align:center"><button class="linkish" data-act="chedit" data-id="${id}" type="button">Modifica account, ritmo e regole</button></div></section>
     <section><div class="sec-head"><h2>Numeri ${esc(c.name)}</h2>${scaleChips()}</div>${mkCards(c.mk)}<div class="acts" style="margin-top:16px"><button class="btn ghost sm" data-act="mknew" data-ch="${id}" type="button">Inserisci i numeri di ${esc(c.name)}</button></div></section>
-    ${socialReport(id)}
+    ${socialAnalysis(id)||socialReport(id)}
     <section><div class="sec-head"><h2>In programma</h2><button class="linkish dark" data-act="new" data-col="posts" data-ch="${id}" type="button">+ Nuovo contenuto</button></div>${list(up,postRow,'Niente in programma su '+esc(c.name)+'.')}</section>
     ${pub.length?`<section><div class="sec-head"><h2>Pubblicati</h2></div>${list(pub,postRow,'',10)}</section>`:''}`}
 function campCard(c){const n=S.posts.filter(p=>p.campaign===c.id).length;
@@ -849,6 +935,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   else if(a==='mediatag'){S.mediaTag=b.dataset.k;document.querySelectorAll('[data-act=mediatag]').forEach(x=>x.classList.toggle('on',x===b));filterMedia()}
   else if(a==='taskf'){S.taskF=b.dataset.k;render(true)}
   else if(a==='mkscale'){S.mkScale=b.dataset.k;render(true)}
+  else if(a==='anasort'){S.anaSort=b.dataset.k;render(true)}
+  else if(a==='anaall'){S.anaAll=!S.anaAll;render(true)}
   else if(a==='mknew')openMk(b.dataset.ch||null,null);
   else if(a==='mkedit')openMk(null,b.dataset.id);
   else if(a==='mktpl')csvTemplate();
