@@ -19,8 +19,8 @@
 
 const HQ = {
   NOME: 'Trap Musicale',
-  PROJECT_ID: 'INCOLLA_QUI',          // config.js → firebase.projectId
-  API_KEY: 'INCOLLA_QUI',             // config.js → firebase.apiKey
+  PROJECT_ID: 'trap-musicale-hq',          // config.js → firebase.projectId
+  API_KEY: 'AIzaSyBH8li7q9e_pI9Q9TKRQmArfzFj2nsad9s',             // config.js → firebase.apiKey
   OWNER: 'nokapmerch@gmail.com',
   SITO: 'https://nokapppp.github.io/trap-musicale-hq/',
   MAX_MB: 35
