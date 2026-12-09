@@ -63,8 +63,11 @@ function installa() {
   Logger.log('Ora fai il deploy come App web, poi esegui "collegaSito".');
 }
 function collegaSito() {
-  const url = ScriptApp.getService().getUrl();
+  // Dall'editor getUrl() dà l'indirizzo /dev (funziona solo per chi modifica lo script):
+  // metti in Proprietà script UPLOAD_URL = URL dell'App web che finisce con /exec.
+  const url = prop_('UPLOAD_URL') || ScriptApp.getService().getUrl();
   if (!url) throw new Error('Prima fai il deploy come App web (Esegui il deployment → Nuovo deployment → App web).');
+  if (/\/dev$/.test(url)) throw new Error('Metti in Proprietà script UPLOAD_URL = URL dell\'App web (finisce con /exec), poi riesegui collegaSito.');
   if (!prop_('UP_ID')) throw new Error('Prima esegui "installa".');
   const root = DriveApp.getFolderById(prop_('ROOT_ID'));
   fsWrite_(FS_ROOT() + '/config/drive', { folderId: prop_('UP_ID'), folderUrl: root.getUrl(), uploadsUrl: DriveApp.getFolderById(prop_('UP_ID')).getUrl(), uploadUrl: url, destUrls: prop_('DEST_URLS'), updatedAt: Date.now() });

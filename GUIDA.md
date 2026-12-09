@@ -41,7 +41,8 @@ Niente di quello che segue tocca NoKap HQ: è un progetto Firebase nuovo, una ca
 5. In alto scegli la funzione **installa** → **Esegui** → autorizza con nokapmerch (se Google avvisa che l'app non è verificata: **Avanzate → Vai al progetto**).
    Crea in Drive la cartella **Trap Musicale HQ** con *Caricamenti* e le destinazioni 01 Audio … 09 Altro.
 6. **Esegui il deployment → Nuovo deployment** → tipo **App web** → Esegui come: **Me** · Chi ha accesso: **Chiunque** → **Esegui il deployment**.
-7. Scegli la funzione **collegaSito** → **Esegui**. Da qui la pagina **Media** del sito carica i file su Drive.
+7. **Impostazioni progetto → Proprietà script**: aggiungi `UPLOAD_URL` = URL dell'App web (quello che finisce con `/exec`).
+8. Scegli la funzione **collegaSito** → **Esegui**. Da qui la pagina **Media** del sito carica i file su Drive.
 
 Cosa succede da solo:
 - i file caricati dal sito arrivano in *Caricamenti* (solo se chi carica è nel team) e ogni 15 minuti finiscono in destinazione → formato;
