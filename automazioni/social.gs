@@ -69,12 +69,27 @@ function igCallback_(req) {
       + '&redirect_uri=' + encodeURIComponent(redirectUri_()) + '&code=' + encodeURIComponent(code), { muteHttpExceptions: true });
     const j = JSON.parse(r.getContentText() || '{}');
     if (!j.access_token) return page_('Instagram non collegato: ' + r.getContentText().slice(0, 300));
-    setSp_('IG_TOKEN', j.access_token);
-    const acc = igGet_('/me/assigned_instagram_accounts', {});
-    const list = acc.data || [];
-    if (!list.length) return page_('Accesso riuscito, ma nessun account Instagram condiviso. Rifai il collegamento e scegli @' + sp_('IG_USERNAME') + '.');
-    let pick = list[0];
-    list.forEach(x => { try { const u = igGet_('/' + x.id, { fields: 'username' }); x.username = u.username; if (String(u.username || '').toLowerCase() === sp_('IG_USERNAME').toLowerCase().replace(/^@/, '')) pick = x; } catch (e) {} });
+    // Token lungo (60 giorni); poi, se l'Instagram arriva da una Pagina, si usa il token
+    // della Pagina, che non scade finché nessuno revoca l'accesso.
+    let tok = j.access_token;
+    try {
+      const lr = JSON.parse(UrlFetchApp.fetch(SOCIAL.FB_GRAPH + '/oauth/access_token?grant_type=fb_exchange_token&client_id=' + SOCIAL.IG_APP_ID
+        + '&client_secret=' + encodeURIComponent(prop_('IG_APP_SECRET')) + '&fb_exchange_token=' + encodeURIComponent(tok), { muteHttpExceptions: true }).getContentText() || '{}');
+      if (lr.access_token) tok = lr.access_token;
+    } catch (e) {}
+    setSp_('IG_TOKEN', tok);
+    const want = sp_('IG_USERNAME').toLowerCase().replace(/^@/, '');
+    let list = [];
+    try { list = (igGet_('/me/assigned_instagram_accounts', {}).data || []).map(x => ({ id: x.id })); } catch (e) {}
+    const pages = igGet_('/me/accounts', { fields: 'name,access_token,instagram_business_account{id,username}', limit: 100 }).data || [];
+    pages.filter(pg => pg.instagram_business_account).forEach(pg => list.push({ id: pg.instagram_business_account.id, username: pg.instagram_business_account.username, pageToken: pg.access_token }));
+    if (!list.length) return page_(pages.length
+      ? 'Accesso riuscito. Pagine condivise: ' + pages.map(pg => pg.name).join(', ') + ', ma nessuna ha un Instagram professionale collegato. Collega @' + want + ' a una di queste Pagine e rifai il collegamento.'
+      : 'Accesso riuscito, ma nessun Instagram né Pagina Facebook condivisi. Rifai il collegamento e scegli @' + want + ' e la sua Pagina.');
+    list.forEach(x => { if (!x.username) { try { x.username = igGet_('/' + x.id, { fields: 'username' }).username; } catch (e) {} } });
+    const pick = list.find(x => String(x.username || '').toLowerCase() === want);
+    if (!pick) return page_('Accesso riuscito, ma tra gli account condivisi (' + list.map(x => '@' + (x.username || x.id)).join(', ') + ') non c\'è @' + want + '. Rifai il collegamento e sceglilo.');
+    if (pick.pageToken) setSp_('IG_TOKEN', pick.pageToken);
     setSp_('IG_USER_ID', pick.id);
     return page_('Instagram (' + PROFILO_ + ') collegato: @' + (pick.username || pick.id) + '. Puoi chiudere questa pagina.');
   } catch (e) { return page_('Errore Instagram: ' + e.message); }
