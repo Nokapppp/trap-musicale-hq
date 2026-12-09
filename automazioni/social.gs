@@ -142,7 +142,7 @@ function collegaTikTok_(p) {
   const state = ScriptApp.newStateToken().withMethod('ttCallback_').withArgument('p', p).withTimeout(3600).createToken();
   const url = 'https://www.tiktok.com/v2/auth/authorize/?client_key=' + encodeURIComponent(prop_('TT_CLIENT_KEY'))
     + '&scope=' + encodeURIComponent('user.info.basic,user.info.profile,user.info.stats,video.list')
-    + '&response_type=code&redirect_uri=' + encodeURIComponent(redirectUri_()) + '&prompt=login&state=' + encodeURIComponent(state);
+    + '&response_type=code&redirect_uri=' + encodeURIComponent(redirectUri_()) + '&state=' + encodeURIComponent(state);
   Logger.log('Profilo ' + p + ' – apri questo link ed entra con il TikTok di questo profilo:\n' + url);
 }
 function ttCallback_(req) {
