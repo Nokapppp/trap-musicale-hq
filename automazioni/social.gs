@@ -245,6 +245,19 @@ function igGet_(path, params) {
   if (j.error) throw new Error((j.error.message || 'errore') + ' [' + path + ']');
   return j;
 }
+// Più richieste insieme (UrlFetchApp.fetchAll), a blocchi: risultato JSON o null per ognuna.
+function igGetAll_(reqs) {
+  const base = sp_('IG_MODE') === 'instagram' ? SOCIAL.IG_GRAPH : SOCIAL.FB_GRAPH, tok = encodeURIComponent(sp_('IG_TOKEN'));
+  const out = [];
+  for (let i = 0; i < reqs.length; i += 40) {
+    const rs = UrlFetchApp.fetchAll(reqs.slice(i, i + 40).map(x => {
+      const q = Object.keys(x[1] || {}).map(k => k + '=' + encodeURIComponent(x[1][k])).join('&');
+      return { url: base + x[0] + '?' + q + (q ? '&' : '') + 'access_token=' + tok, muteHttpExceptions: true };
+    }));
+    rs.forEach(r => { try { const j = JSON.parse(r.getContentText() || '{}'); out.push(j.error ? null : j); } catch (e) { out.push(null); } });
+  }
+  return out;
+}
 function instagram_(from, to) {
   const ME = '/' + sp_('IG_USER_ID');
   const a = igGet_(ME, { fields: 'username,name,biography,website,followers_count,follows_count,media_count,profile_picture_url' });
@@ -271,11 +284,14 @@ function instagram_(from, to) {
     next = j.paging && j.paging.cursors && j.paging.next ? ME + '/media' : '';
     params = Object.assign({}, params, { after: j.paging && j.paging.cursors && j.paging.cursors.after });
   }
-  const out = posts.slice(0, SOCIAL.MAX_POSTS).map(p => {
+  const MET = ['views', 'reach', 'saved', 'shares', 'total_interactions', 'ig_reels_avg_watch_time', 'profile_visits', 'follows'];
+  const list = posts.slice(0, SOCIAL.MAX_POSTS);
+  const res = igGetAll_([].concat.apply([], list.map(p => MET.map(m => ['/' + p.id + '/insights', { metric: m }]))));
+  const out = list.map((p, i) => {
     const s = { id: p.id, date: p.timestamp, type: p.media_product_type === 'REELS' ? 'Reel' : p.media_product_type === 'STORY' ? 'Storia' : p.media_type === 'CAROUSEL_ALBUM' ? 'Carosello' : p.media_type === 'VIDEO' ? 'Video' : 'Foto',
       text: String(p.caption || '').slice(0, 220), url: p.permalink, thumb: p.thumbnail_url || (p.media_type === 'IMAGE' ? p.media_url : ''), likes: p.like_count, comments: p.comments_count };
-    ['views', 'reach', 'saved', 'shares', 'total_interactions', 'ig_reels_avg_watch_time', 'profile_visits', 'follows'].forEach(m => {
-      try { const j = igGet_('/' + p.id + '/insights', { metric: m }); const d = (j.data || [])[0];
+    MET.forEach((m, k) => {
+      try { const j = res[i * MET.length + k]; const d = j && (j.data || [])[0];
         if (d) s[m === 'saved' ? 'saves' : m === 'ig_reels_avg_watch_time' ? 'avg_watch_s' : m] = m === 'ig_reels_avg_watch_time' ? Math.round((d.values[0].value || 0) / 100) / 10 : (d.values ? d.values[0].value : d.total_value && d.total_value.value); } catch (e) {}
     });
     return s;
