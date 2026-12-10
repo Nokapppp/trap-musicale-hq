@@ -443,3 +443,49 @@ function leggiReport_(id) {
   if (r.getResponseCode() !== 200) return null;
   try { return JSON.parse(fsVal_(JSON.parse(r.getContentText()).fields.report)); } catch (e) { return null; }
 }
+
+/* ---------- Analisi reel per i trial reel ----------
+ * Esegui "analisiReel": salva nella cartella Drive dell'HQ un file
+ * "analisi-reel-<profilo>.json" con gli ultimi 100 reel e le loro statistiche
+ * (visualizzazioni, copertura, tempo di visione, condivisioni, salvataggi,
+ * visite al profilo e follower guadagnati quando Instagram li dà),
+ * più i follower guadagnati ogni giorno negli ultimi 30 giorni.
+ * Serve per capire quali reel fanno seguire chi non ti segue ancora. */
+function analisiReel() {
+  profili_().forEach(p => { PROFILO_ = p; if (sp_('IG_TOKEN') && sp_('IG_USER_ID')) { instaRinnova_(); analisiReelProfilo_(); } });
+}
+function analisiReelProfilo_() {
+  const ME = '/' + sp_('IG_USER_ID');
+  const a = igGet_(ME, { fields: 'username,name,biography,website,followers_count,follows_count,media_count' });
+  const media = [];
+  let after = '';
+  do {
+    const prm = { fields: 'id,caption,media_type,media_product_type,permalink,timestamp,like_count,comments_count,thumbnail_url', limit: 50 };
+    if (after) prm.after = after;
+    const j = igGet_(ME + '/media', prm);
+    (j.data || []).forEach(m => media.push(m));
+    after = j.paging && j.paging.next && j.paging.cursors ? j.paging.cursors.after : '';
+  } while (after && media.length < 150);
+  const reels = media.filter(m => m.media_product_type === 'REELS').slice(0, 100);
+  const base = 'views,reach,likes,comments,saved,shares,total_interactions,ig_reels_avg_watch_time,ig_reels_video_view_total_time';
+  const extra = ['profile_visits', 'follows', 'reels_skip_rate'];
+  const res = igGetAll_(reels.map(r => ['/' + r.id + '/insights', { metric: base }]));
+  const extraRes = extra.map(m => igGetAll_(reels.map(r => ['/' + r.id + '/insights', { metric: m }])));
+  const val = d => d.values ? d.values[0].value : d.total_value && d.total_value.value;
+  const out = reels.map((r, i) => {
+    const s = { id: r.id, date: r.timestamp, url: r.permalink, caption: String(r.caption || ''), likes: r.like_count, comments: r.comments_count, thumb: r.thumbnail_url };
+    const all = ((res[i] && res[i].data) || []).concat(...extraRes.map(x => (x[i] && x[i].data) || []));
+    all.forEach(d => { try { s[d.name] = val(d); } catch (e) {} });
+    if (s.ig_reels_avg_watch_time != null) s.avg_watch_s = Math.round(s.ig_reels_avg_watch_time / 100) / 10;
+    return s;
+  });
+  const nowS = Math.floor(Date.now() / 1000), daily = {};
+  try { const j = igGet_(ME + '/insights', { metric: 'follower_count', period: 'day', since: nowS - 29 * 86400, until: nowS });
+    daily.followers = (((j.data || [])[0] || {}).values || []).map(v => [String(v.end_time || '').slice(0, 10), v.value]); } catch (e) { daily.err = String(e.message || e); }
+  const doc = { creato: new Date().toISOString(), profilo: PROFILO_, account: a, reel: out, daily: daily };
+  const name = 'analisi-reel-' + PROFILO_ + '.json';
+  const root = DriveApp.getFolderById(prop_('ROOT_ID'));
+  const it = root.getFilesByName(name);
+  if (it.hasNext()) it.next().setContent(JSON.stringify(doc, null, 1)); else root.createFile(name, JSON.stringify(doc, null, 1), 'application/json');
+  Logger.log('Analisi reel ' + PROFILO_ + ': ' + out.length + ' reel salvati in "' + name + '" nella cartella ' + root.getUrl());
+}
