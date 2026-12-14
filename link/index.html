@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gabriel Tonelli</title>
+<meta name="description" content="Gabriel Tonelli: nuovo singolo, musica, social e tour.">
+<meta name="theme-color" content="#0B0A0D">
+<meta property="og:title" content="Gabriel Tonelli">
+<meta property="og:description" content="Nuovo singolo, musica, social e tour.">
+<style>
+@font-face{font-family:"Creato Display";src:url("../fonts/CreatoDisplay-Regular.otf") format("opentype");font-weight:400;font-display:swap}
+@font-face{font-family:"Creato Display";src:url("../fonts/CreatoDisplay-Medium.otf") format("opentype");font-weight:500 600;font-display:swap}
+@font-face{font-family:"Creato Display";src:url("../fonts/CreatoDisplay-Bold.otf") format("opentype");font-weight:700 900;font-display:swap}
+:root{--bg:#0B0A0D;--red:#D4142A;--violet:#7A2BBF;--magenta:#E23BD0;--white:#F2EEF5;--mute:#9A93A3;
+  --line:rgba(242,238,245,.12);--f:"Creato Display","Helvetica Neue",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{font-family:var(--f);color:var(--white);min-height:100vh;overflow-x:hidden;
+  background:radial-gradient(120% 60% at 0% 0%,rgba(212,20,42,.28),transparent 60%),
+             radial-gradient(110% 60% at 100% 100%,rgba(122,43,191,.32),transparent 60%),var(--bg);
+  padding:max(28px,env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom))}
+/* grana */
+body:after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:50;opacity:.13;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation:grain 1s steps(4) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+main{max-width:460px;margin:0 auto;position:relative;z-index:1}
+header{text-align:center;margin-bottom:26px}
+.avatar{width:96px;height:96px;border-radius:50%;margin:0 auto 14px;position:relative;
+  background:#000 center/cover no-repeat;box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--red),0 0 34px rgba(212,20,42,.45),0 0 60px rgba(122,43,191,.35)}
+.avatar span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:30px;letter-spacing:-.02em}
+h1{font-size:30px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:1}
+.bars{display:flex;gap:6px;justify-content:center;margin:12px 0 10px}
+.bars i{display:block;height:3px;width:44px;background:var(--red)}.bars i+i{background:var(--violet)}
+.handle{color:var(--mute);font-size:13px;letter-spacing:.08em}
+.sec{display:flex;align-items:baseline;gap:10px;margin:30px 0 12px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:700}
+.sec b{color:var(--red);font-size:14px}
+.sec:after{content:"";flex:1;height:1px;background:var(--line);align-self:center}
+/* release in evidenza */
+.drop{display:block;text-decoration:none;color:inherit;position:relative;overflow:hidden;border-radius:4px;
+  border:1px solid rgba(212,20,42,.6);background:linear-gradient(135deg,rgba(212,20,42,.22),rgba(122,43,191,.22));padding:18px}
+.drop .k{font-size:11px;letter-spacing:.24em;color:var(--red);font-weight:700;text-transform:uppercase}
+.drop .t{font-size:26px;font-weight:800;margin:6px 0 2px;letter-spacing:.01em}
+.drop .d{color:var(--mute);font-size:13px}
+.drop .cta{margin-top:14px;display:inline-flex;align-items:center;gap:8px;background:var(--white);color:var(--bg);
+  font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:11px 16px;border-radius:2px}
+.drop:before{content:"";position:absolute;top:-40%;left:-30%;width:40%;height:180%;transform:rotate(20deg);
+  background:linear-gradient(90deg,transparent,rgba(242,238,245,.18),transparent);animation:flash 4.5s ease-in-out infinite}
+@keyframes flash{0%,70%{left:-40%}85%,100%{left:130%}}
+.count{display:flex;gap:14px;margin-top:12px;font-variant-numeric:tabular-nums}
+.count div{font-size:22px;font-weight:800}.count small{display:block;font-size:10px;color:var(--mute);letter-spacing:.16em;font-weight:500}
+/* link */
+.links{display:grid;gap:10px}
+.lnk{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--white);padding:15px 16px;border-radius:3px;
+  border:1px solid var(--line);background:rgba(242,238,245,.04);transition:.18s;font-weight:600;font-size:15px;letter-spacing:.02em}
+.lnk:hover,.lnk:focus-visible{border-color:var(--red);background:rgba(212,20,42,.12);transform:translateY(-1px);outline:none}
+.lnk svg{width:20px;height:20px;flex:none;fill:currentColor}
+.lnk .s{margin-left:auto;color:var(--mute);font-size:12px;font-weight:400}
+.lnk .arr{color:var(--red);font-weight:800}
+/* gioco */
+.game{border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#060508}
+.hud{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);border-bottom:1px solid var(--line)}
+.hud strong{color:var(--white);font-weight:700}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
+.hint{padding:9px 12px;font-size:12px;color:var(--mute);border-top:1px solid var(--line);text-align:center}
+.tour{list-style:none;margin-top:12px;display:grid;gap:8px}
+.tour li{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:3px;font-size:14px}
+.tour .dt{font-weight:800;font-size:13px;letter-spacing:.04em;line-height:1.1}
+.tour .dt small{display:block;color:var(--mute);font-weight:500;font-size:10px;letter-spacing:.16em}
+.tour .c{font-weight:700}.tour .v{color:var(--mute);font-size:12px}
+.tour .b{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;padding:8px 10px;border-radius:2px;border:1px solid var(--red);color:var(--white)}
+.tour li.done{opacity:.45}.tour li.done .b{border-color:var(--line);color:var(--mute)}
+.tour li.next{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
+.tour li.sold .b{border-color:var(--violet);color:var(--mute)}
+footer{margin-top:34px;text-align:center;color:var(--mute);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+footer a{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){body:after,.drop:before{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="avatar" id="avatar"><span>GT</span></div>
+    <h1>Gabriel Tonelli</h1>
+    <div class="bars"><i></i><i></i></div>
+    <div class="handle">@gabrieltonelli.tm</div>
+  </header>
+
+  <a class="drop" id="drop" target="_blank" rel="noopener">
+    <div class="k">Nuovo singolo</div>
+    <div class="t" id="dropTitle"></div>
+    <div class="d" id="dropDate"></div>
+    <div class="count" id="count"></div>
+    <span class="cta" id="dropCta">Pre-save ↗</span>
+  </a>
+
+  <div class="sec"><b>01</b>Ascolta</div>
+  <div class="links" id="music"></div>
+
+  <div class="sec"><b>02</b>Tour</div>
+  <div class="game">
+    <div class="hud"><span>Tour run</span><span id="hudCity"><strong>—</strong></span><span id="hudKm">0 km</span></div>
+    <canvas id="cv" width="720" height="300" aria-label="Gioco: guida verso la prossima tappa del tour"></canvas>
+    <div class="hint" id="hint">Tocca o premi spazio per saltare i coni. Arriva alla prossima tappa.</div>
+  </div>
+  <ul class="tour" id="tour"></ul>
+
+  <div class="sec"><b>03</b>Seguimi</div>
+  <div class="links" id="social"></div>
+
+  <footer>© <span id="y"></span> Gabriel Tonelli · <a href="mailto:BOOKING@ESEMPIO.IT" id="booking">Booking</a></footer>
+</main>
+
+<script>
+/* ============================================================
+   DATI DA MODIFICARE: link, singolo e date del tour.
+   I valori con "#" o "ESEMPIO" sono segnaposto.
+   ============================================================ */
+const DATI = {
+  foto: "",                       // es. "../link/foto.jpg" (quadrata). Vuoto = iniziali
+  singolo: {
+    titolo: "TITOLO SINGOLO",
+    uscita: "2027-01-16T00:00:00+01:00",   // data e ora di uscita
+    presave: "#",                 // link pre-save (Spotify/DistroKid/Feature.fm...)
+    dopoUscita: "#"               // link smart dopo l'uscita (stesso o diverso)
+  },
+  musica: [
+    {n:"Spotify", u:"#", i:"spotify"},
+    {n:"Apple Music", u:"#", i:"apple"},
+    {n:"YouTube", u:"#", i:"youtube"},
+    {n:"Amazon Music", u:"#", i:"music"}
+  ],
+  social: [
+    {n:"Instagram", s:"@gabrieltonelli.tm", u:"https://www.instagram.com/gabrieltonelli.tm/", i:"ig"},
+    {n:"TikTok", s:"@gabrieltonellii", u:"https://www.tiktok.com/@gabrieltonellii", i:"tt"},
+    {n:"Community", s:"@cultura_trapmusicale", u:"https://www.instagram.com/cultura_trapmusicale/", i:"ig"}
+  ],
+  booking: "",                    // email booking; vuoto = nasconde
+  // stato: "" | "soldout"; biglietti: link alla vendita
+  tour: [
+    {data:"2026-11-22", citta:"Roma",     locale:"Locale da definire", biglietti:"#"},
+    {data:"2026-12-06", citta:"Firenze",  locale:"Locale da definire", biglietti:"#"},
+    {data:"2026-12-20", citta:"Milano",   locale:"Locale da definire", biglietti:"#"},
+    {data:"2027-01-17", citta:"Bologna",  locale:"Locale da definire", biglietti:"#"},
+    {data:"2027-02-07", citta:"Napoli",   locale:"Locale da definire", biglietti:"#", stato:"soldout"},
+    {data:"2027-02-28", citta:"Torino",   locale:"Locale da definire", biglietti:"#"}
+  ]
+};
+
+/* ============ icone ============ */
+const ICO = {
+  spotify:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.6.6 0 0 1-.9.2c-2.3-1.4-5.3-1.8-8.8-1a.6.6 0 1 1-.3-1.2c3.8-.9 7.1-.5 9.7 1.1.3.2.4.6.3.9zm1.2-2.7a.8.8 0 0 1-1.1.3c-2.7-1.6-6.7-2.1-9.8-1.2a.8.8 0 1 1-.5-1.5c3.6-1.1 8-.6 11.1 1.3.4.3.5.8.3 1.1zm.1-2.8C14.7 9 9.4 8.8 6.3 9.7a1 1 0 1 1-.5-1.8c3.5-1.1 9.4-.9 13.1 1.3a1 1 0 0 1-1 1.7z"/>',
+  apple:'<path d="M16.4 12.6c0-2.4 2-3.5 2-3.6a4.3 4.3 0 0 0-3.4-1.8c-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8a4.5 4.5 0 0 0-3.8 2.3c-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3a10 10 0 0 0 1.3-2.6s-2.5-1-2.5-3.6zM14.1 5.6A4 4 0 0 0 15 2.7a4.1 4.1 0 0 0-2.7 1.4 3.8 3.8 0 0 0-1 2.8 3.4 3.4 0 0 0 2.8-1.3z"/>',
+  youtube:'<path d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 0 0 2 8.2 31 31 0 0 0 1.6 12 31 31 0 0 0 2 15.8a3 3 0 0 0 2.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .4-3.8 31 31 0 0 0-.4-3.8zM10 15V9l5.2 3z"/>',
+  music:'<path d="M9 18a3 3 0 1 1-2-2.8V5l12-2v12a3 3 0 1 1-2-2.8V6.4L9 7.7z"/>',
+  ig:'<path d="M12 7.3a4.7 4.7 0 1 0 0 9.4 4.7 4.7 0 0 0 0-9.4zm0 7.7a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm6-7.9a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0zM21.9 8c0-1.6-.5-3-1.6-4.2S17.7 2.2 16.1 2.1H7.9C6.3 2.2 4.9 2.7 3.7 3.8S2.2 6.3 2.1 7.9v8.2c0 1.6.5 3 1.6 4.2s2.6 1.6 4.2 1.7h8.2c1.6 0 3-.5 4.2-1.7s1.6-2.6 1.7-4.2V8zM19.8 17.7a3 3 0 0 1-1.6 1.6c-1.2.5-3.9.4-5.2.4s-4 .1-5.1-.4a3 3 0 0 1-1.7-1.6c-.4-1.2-.3-3.9-.3-5.2s-.1-4 .3-5.1a3 3 0 0 1 1.7-1.7C9 5.3 11.7 5.4 13 5.4s4-.1 5.2.4a3 3 0 0 1 1.6 1.7c.5 1.1.4 3.8.4 5.1s.1 4-.4 5.1z" transform="translate(-1 -.4)"/>',
+  tt:'<path d="M19.6 7.7a5.6 5.6 0 0 1-3.4-1.2v6.9a5.8 5.8 0 1 1-5-5.7v3a2.9 2.9 0 1 0 2 2.7V2h2.9a3.5 3.5 0 0 0 3.5 3.5z"/>'
+};
+const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||ICO.music}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ============ header / singolo ============ */
+if (DATI.foto) { const a=document.getElementById("avatar"); a.style.backgroundImage=`url("${DATI.foto}")`; a.innerHTML=""; }
+document.getElementById("y").textContent = new Date().getFullYear();
+const bk=document.getElementById("booking"); if (DATI.booking) bk.href="mailto:"+DATI.booking; else bk.previousSibling.remove(), bk.remove();
+
+const S = DATI.singolo, uscita = new Date(S.uscita);
+document.getElementById("dropTitle").textContent = S.titolo;
+const fmtLong = d => d.toLocaleDateString("it-IT",{day:"numeric",month:"long",year:"numeric"});
+function tickDrop(){
+  const now=new Date(), ms=uscita-now, drop=document.getElementById("drop");
+  if (ms>0){
+    drop.href=S.presave; document.getElementById("dropCta").textContent="Pre-save ↗";
+    document.getElementById("dropDate").textContent="Esce il "+fmtLong(uscita);
+    const g=Math.floor(ms/864e5), h=Math.floor(ms/36e5)%24, m=Math.floor(ms/6e4)%60, s=Math.floor(ms/1e3)%60;
+    document.getElementById("count").innerHTML=[[g,"giorni"],[h,"ore"],[m,"min"],[s,"sec"]]
+      .map(([v,l])=>`<div>${String(v).padStart(2,"0")}<small>${l}</small></div>`).join("");
+  } else {
+    drop.href=S.dopoUscita||S.presave; document.getElementById("dropCta").textContent="Ascolta ora ↗";
+    document.getElementById("dropDate").textContent="Fuori ora";
+    document.getElementById("count").innerHTML=""; return;
+  }
+  setTimeout(tickDrop,1000);
+}
+tickDrop();
+
+const linkRow = l => `<a class="lnk" href="${esc(l.u)}" target="_blank" rel="noopener">${svg(l.i)}<span>${esc(l.n)}</span>${l.s?`<span class="s">${esc(l.s)}</span>`:`<span class="s"></span>`}<span class="arr">↗</span></a>`;
+document.getElementById("music").innerHTML = DATI.musica.map(linkRow).join("");
+document.getElementById("social").innerHTML = DATI.social.map(linkRow).join("");
+
+/* ============ tour ============ */
+const oggi = new Date(); oggi.setHours(0,0,0,0);
+const tappe = DATI.tour.map(t => ({...t, d:new Date(t.data+"T00:00:00")})).sort((a,b)=>a.d-b.d);
+const fatte = tappe.filter(t => t.d < oggi).length;           // tappe già fatte
+const prossima = tappe[fatte];                                // undefined se tour finito
+const MESI = ["GEN","FEB","MAR","APR","MAG","GIU","LUG","AGO","SET","OTT","NOV","DIC"];
+document.getElementById("tour").innerHTML = tappe.map((t,i)=>{
+  const cls = i<fatte ? "done" : (i===fatte ? "next" : "") , sold = t.stato==="soldout";
+  const btn = i<fatte ? `<span class="b">Fatta ✓</span>` : sold ? `<span class="b">Sold out</span>` : `<a class="b" href="${esc(t.biglietti)}" target="_blank" rel="noopener">Biglietti</a>`;
+  return `<li class="${cls}${sold?" sold":""}"><div class="dt">${t.d.getDate()} ${MESI[t.d.getMonth()]}<small>${t.d.getFullYear()}</small></div><div><div class="c">${esc(t.citta)}</div><div class="v">${esc(t.locale)}</div></div>${btn}</li>`;
+}).join("");
+
+/* ============ gioco: TOUR RUN ============
+   Guidi di notte verso la prossima tappa. Salta i coni.
+   Il percorso totale = tutte le tappe; l'auto parte dall'ultima città fatta.
+   Arrivi alla prossima tappa = si accende la città e compare il link biglietti. */
+const cv=document.getElementById("cv"), cx=cv.getContext("2d"), W=cv.width, H=cv.height, GROUND=H-62;
+const hudCity=document.getElementById("hudCity"), hudKm=document.getElementById("hudKm"), hint=document.getElementById("hint");
+const TRATTO = 1400;                       // distanza di gioco tra due tappe
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let st, raf, last=0;
+const sky = Array.from({length:70},()=>({x:rnd(0,W),y:rnd(0,GROUND-90),r:Math.random()<.85?1:2,t:rnd(0,6)}));
+function makeCity(seed){ const b=[];let x=0;while(x<W*2){const w=rnd(26,62),h=rnd(40,130);b.push({x,w,h,win:Array.from({length:Math.floor(h/14)*Math.floor(w/12)},()=>Math.random()<.22)});x+=w+rnd(2,10);}return b;}
+const far=makeCity(), near=makeCity();
+function reset(){
+  st={mode:"ready", x:0, speed:5.2, carY:0, vy:0, cones:[], next:340, crash:0, arrived:false, flash:0, shake:0};
+  draw(0);
+}
+function jump(){
+  if(!prossima){return}
+  if(st.mode==="ready"||st.mode==="over"){ if(st.mode==="over")reset(); st.mode="run"; hint.textContent="Salta i coni. Tieni duro fino a "+prossima.citta+"."; last=performance.now(); loop(last); return; }
+  if(st.mode==="run" && st.carY===0){ st.vy=11.5; }
+  if(st.mode==="arrived"){ reset(); }
+}
+cv.addEventListener("pointerdown",e=>{e.preventDefault();jump();});
+addEventListener("keydown",e=>{ if((e.code==="Space"||e.code==="ArrowUp") && document.activeElement===document.body){e.preventDefault();jump();} });
+
+function loop(t){
+  const dt=Math.min(2,(t-last)/16.67); last=t;
+  if(st.mode==="run"){
+    st.x+=st.speed*dt; st.speed=Math.min(9,st.speed+.0016*dt);
+    st.vy-=.62*dt; st.carY=Math.max(0,st.carY+st.vy*dt); if(st.carY===0)st.vy=0;
+    if(st.x>st.next && st.x<TRATTO-180){ st.cones.push({x:st.x+W+20, k:Math.random()<.25?2:1}); st.next=st.x+rnd(230,420)+st.speed*14; }
+    for(const c of st.cones){ const sx=c.x-st.x; if(sx>96&&sx<168&&st.carY<22*c.k){ st.mode="over"; st.shake=14; st.flash=1;
+      hint.textContent="Fermato a "+Math.round((TRATTO-st.x)/TRATTO*km())+" km da "+prossima.citta+". Tocca per riprovare."; } }
+    st.cones=st.cones.filter(c=>c.x-st.x>-60);
+    if(st.x>=TRATTO){ st.x=TRATTO; st.carY=0; st.vy=0; st.mode="arrived"; st.flash=1; showArrived(); }
+  }
+  st.flash=Math.max(0,st.flash-.04*dt); st.shake=Math.max(0,st.shake-.8*dt);
+  draw(t);
+  if(st.mode==="run"||st.flash>0||st.shake>0) raf=requestAnimationFrame(loop);
+}
+function km(){ if(!prossima)return 0; const prev=tappe[fatte-1]; return prev? Math.max(40,Math.round((prossima.d-prev.d)/864e5*18)) : 120; }
+function showArrived(){
+  const sold=prossima.stato==="soldout";
+  hint.innerHTML=`Sei arrivato a <strong>${esc(prossima.citta)}</strong>, ${prossima.d.getDate()} ${MESI[prossima.d.getMonth()].toLowerCase()}. `+
+    (sold?"È sold out: ci vediamo alla prossima.":`<a href="${esc(prossima.biglietti)}" target="_blank" rel="noopener" style="color:#F2EEF5;font-weight:800">Prendi il biglietto ↗</a>`);
+}
+
+function draw(t){
+  cx.save(); if(st.shake) cx.translate(rnd(-st.shake,st.shake)/2,rnd(-st.shake,st.shake)/2);
+  // cielo
+  const g=cx.createLinearGradient(0,0,0,GROUND); g.addColorStop(0,"#07060A"); g.addColorStop(.7,"#1a0b26"); g.addColorStop(1,"#3a0a1c");
+  cx.fillStyle=g; cx.fillRect(-20,-20,W+40,H+40);
+  for(const s of sky){ cx.globalAlpha=.4+.6*Math.abs(Math.sin(t/900+s.t)); cx.fillStyle="#F2EEF5"; cx.fillRect(s.x,s.y,s.r,s.r);} cx.globalAlpha=1;
+  // luna/faro
+  cx.fillStyle="rgba(226,59,208,.12)"; cx.beginPath(); cx.arc(W-110,62,46,0,7); cx.fill();
+  cx.fillStyle="#F2EEF5"; cx.beginPath(); cx.arc(W-110,62,16,0,7); cx.fill();
+  // skyline parallasse
+  city(far, st.x*.15, "#140d1d", "rgba(122,43,191,.5)", 0.7);
+  city(near, st.x*.4, "#0d0a12", "rgba(212,20,42,.55)", 1);
+  // cartello città d'arrivo
+  if(prossima){ const sx=TRATTO-st.x+440; if(sx<W+200) sign(sx, prossima.citta.toUpperCase()); }
+  // strada
+  cx.fillStyle="#0a090c"; cx.fillRect(-20,GROUND,W+40,H-GROUND+20);
+  cx.fillStyle="#D4142A"; cx.fillRect(-20,GROUND,W+40,2);
+  cx.fillStyle="rgba(242,238,245,.55)"; const off=st.x%60; for(let x=-off;x<W;x+=60) cx.fillRect(x,GROUND+30,30,3);
+  // coni
+  for(const c of st.cones){ const sx=c.x-st.x; for(let k=0;k<c.k;k++) cone(sx+k*20); }
+  // auto
+  car(110, GROUND-st.carY, t);
+  // HUD progress bar sulle tappe
+  bar();
+  if(st.flash){ cx.fillStyle=`rgba(242,238,245,${st.flash*.7})`; cx.fillRect(-20,-20,W+40,H+40); }
+  // overlay testi
+  cx.textAlign="center"; cx.fillStyle="#F2EEF5";
+  if(!prossima){ overlay("TOUR FINITO", "Grazie a tutte le città. Nuove date in arrivo."); }
+  else if(st.mode==="ready"){ overlay("TOUR RUN", "Prossima tappa: "+prossima.citta+" · tocca per partire"); }
+  else if(st.mode==="over"){ overlay("CONO PRESO", "Tocca per ripartire"); }
+  cx.restore();
+  // HUD html
+  const kmTot=km(), done=Math.min(1,st.x/TRATTO);
+  hudKm.textContent = prossima? Math.max(0,Math.round(kmTot*(1-done)))+" km" : "—";
+  hudCity.innerHTML = prossima? `<strong>${fatte}/${tappe.length}</strong> → ${esc(prossima.citta)}` : `<strong>${tappe.length}/${tappe.length}</strong>`;
+}
+function city(b, off, fill, winC, sc){
+  const span=b.reduce((m,x)=>Math.max(m,x.x+x.w),0);
+  for(const k of [0,1]) for(const q of b){
+    const x=q.x-(off%span)+k*span; if(x>W||x+q.w<0) continue; const h=q.h*sc;
+    cx.fillStyle=fill; cx.fillRect(x,GROUND-h,q.w,h);
+    cx.fillStyle=winC; let i=0; for(let yy=GROUND-h+8;yy<GROUND-10;yy+=14) for(let xx=x+4;xx<x+q.w-6;xx+=12){ if(q.win[i++]) cx.fillRect(xx,yy,5,6); }
+  }
+}
+function sign(x,name){
+  cx.fillStyle="#2a2530"; cx.fillRect(x+40,GROUND-90,4,90);
+  cx.fillStyle="#D4142A"; cx.fillRect(x-10,GROUND-122,110,36);
+  cx.fillStyle="#F2EEF5"; cx.font="800 15px Creato Display, Arial"; cx.textAlign="center"; cx.fillText(name,x+45,GROUND-98);
+  cx.strokeStyle="#F2EEF5"; cx.lineWidth=2; cx.strokeRect(x-6,GROUND-118,102,28);
+}
+function cone(x){
+  cx.fillStyle="#D4142A"; cx.beginPath(); cx.moveTo(x,GROUND); cx.lineTo(x+9,GROUND-24); cx.lineTo(x+18,GROUND); cx.fill();
+  cx.fillStyle="#F2EEF5"; cx.fillRect(x+5,GROUND-13,8,3);
+  cx.fillStyle="#000"; cx.fillRect(x-3,GROUND-2,24,2);
+}
+function car(x,y,t){
+  // fari anteriori (fascio)
+  const beam=cx.createLinearGradient(x+92,0,x+260,0); beam.addColorStop(0,"rgba(242,238,245,.35)"); beam.addColorStop(1,"rgba(242,238,245,0)");
+  cx.fillStyle=beam; cx.beginPath(); cx.moveTo(x+92,y-22); cx.lineTo(x+270,y-50); cx.lineTo(x+270,y+8); cx.lineTo(x+92,y-14); cx.fill();
+  // scia dei fanali posteriori
+  if(st.mode==="run"){ const tr=cx.createLinearGradient(x-120,0,x,0); tr.addColorStop(0,"rgba(212,20,42,0)"); tr.addColorStop(1,"rgba(212,20,42,.7)");
+    cx.fillStyle=tr; cx.fillRect(x-120,y-24,122,5); }
+  // carrozzeria
+  cx.fillStyle="#141118"; cx.beginPath();
+  cx.moveTo(x,y-10); cx.lineTo(x,y-26); cx.lineTo(x+24,y-30); cx.lineTo(x+40,y-44); cx.lineTo(x+70,y-44); cx.lineTo(x+86,y-30); cx.lineTo(x+96,y-26); cx.lineTo(x+96,y-10); cx.closePath(); cx.fill();
+  cx.strokeStyle="#7A2BBF"; cx.lineWidth=1.5; cx.stroke();
+  // vetri
+  cx.fillStyle="rgba(122,43,191,.55)"; cx.beginPath(); cx.moveTo(x+28,y-30); cx.lineTo(x+42,y-41); cx.lineTo(x+54,y-41); cx.lineTo(x+54,y-30); cx.fill();
+  cx.beginPath(); cx.moveTo(x+58,y-30); cx.lineTo(x+58,y-41); cx.lineTo(x+68,y-41); cx.lineTo(x+80,y-30); cx.fill();
+  // LED sotto scocca
+  cx.fillStyle="rgba(226,59,208,.35)"; cx.fillRect(x+6,y-8,84,4);
+  // fanale posteriore + faro
+  cx.fillStyle="#D4142A"; cx.shadowColor="#D4142A"; cx.shadowBlur=14; cx.fillRect(x-1,y-26,5,7); cx.shadowBlur=0;
+  cx.fillStyle="#F2EEF5"; cx.fillRect(x+92,y-24,5,5);
+  // ruote
+  const a=st.x/12;
+  for(const wx of [x+20,x+76]){ cx.fillStyle="#000"; cx.beginPath(); cx.arc(wx,y-8,10,0,7); cx.fill();
+    cx.strokeStyle="#9A93A3"; cx.lineWidth=2; cx.beginPath(); cx.arc(wx,y-8,5,a,a+4); cx.stroke(); }
+}
+function bar(){
+  if(!tappe.length) return;
+  const x0=30,x1=W-30,y=24, n=tappe.length, seg=(x1-x0)/(n-1||1);
+  const pos = prossima ? (fatte-1+Math.min(1,st.x/TRATTO)) : n-1;
+  cx.fillStyle="rgba(242,238,245,.15)"; cx.fillRect(x0,y-1,x1-x0,2);
+  cx.fillStyle="#D4142A"; cx.fillRect(x0,y-1,Math.max(0,pos)*seg,2);
+  tappe.forEach((tp,i)=>{ const px=x0+i*seg, on=i<=pos+1e-6;
+    cx.fillStyle=on?"#D4142A":"#0B0A0D"; cx.strokeStyle=on?"#D4142A":"#9A93A3"; cx.lineWidth=2;
+    cx.beginPath(); cx.arc(px,y,5,0,7); cx.fill(); cx.stroke();
+    cx.fillStyle=on?"#F2EEF5":"#9A93A3"; cx.font="600 10px Creato Display, Arial"; cx.textAlign="center";
+    cx.fillText(tp.citta.toUpperCase(),px,y+18); });
+  if(pos>=0){ cx.fillStyle="#F2EEF5"; cx.beginPath(); cx.arc(x0+pos*seg,y,3,0,7); cx.fill(); }
+}
+function overlay(a,b){
+  cx.fillStyle="rgba(11,10,13,.55)"; cx.fillRect(0,H/2-50,W,84);
+  cx.fillStyle="#F2EEF5"; cx.font="800 34px Creato Display, Arial"; cx.fillText(a,W/2,H/2-8);
+  cx.fillStyle="#9A93A3"; cx.font="500 14px Creato Display, Arial"; cx.fillText(b,W/2,H/2+18);
+}
+if(!prossima) hint.textContent="Il tour è finito. Grazie!";
+document.fonts && document.fonts.ready.then(()=>draw(0));
+reset();
+</script>
+</body>
+</html>
