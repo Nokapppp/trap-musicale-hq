@@ -214,7 +214,7 @@ function reelSync_() {
       const thumb = typeof p.thumb === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.thumb) && p.thumb.length < 200000 ? p.thumb : '';
       const s = v => String(v == null ? '' : v).slice(0, 4000);
       fsWrite_(FS_ROOT() + '/reels/' + id, {
-        stato: 'proposta', format: fmt, canzone: s(p.canzone).slice(0, 120), luogo: s(p.luogo).slice(0, 120),
+        id: id, stato: 'proposta', format: fmt, canzone: s(p.canzone).slice(0, 120), luogo: s(p.luogo).slice(0, 120),
         testo: s(p.testo).slice(0, 300), caption: s(p.caption),
         // le versioni proposte restano: la skill confronta proposto → corretto da Gabriele e impara
         testoProposto: s(p.testo).slice(0, 300), captionProposto: s(p.caption), perche: s(p.perche).slice(0, 400), sorgente: s(p.sorgente).slice(0, 200),

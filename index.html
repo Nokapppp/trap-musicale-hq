@@ -1013,7 +1013,10 @@ function reelSchedule(){const pr=rBy('pronto'),ap=rBy('approvato');
   const rows=reelSlots(16).map(s=>`<div class="row ${s.r?'':'done'}"><div class="d"><b>${String(s.t.getHours()).padStart(2,'0')}:00</b><small>${esc(day(s.t))}</small></div>
     <div class="main" ${s.r?`data-act="open" data-col="reels" data-id="${esc(s.r.id)}"`:''}><div class="t">${s.r?esc(s.r.testo||s.r.id):'Salta: nessun '+esc(s.format)+' pronto'}</div><div class="m">${esc(s.r?rLabel(s.r):s.format)}</div></div>
     <div class="side">${s.r?`<button class="linkish" data-ract="skip" data-id="${esc(s.r.id)}" type="button">Togli</button>`:''}</div></div>`).join('');
-  return `<section><div class="sec-head"><h2>Copertura</h2><span class="note">${ap.length?ap.length+' approvati in attesa di render':'Nessuno in attesa di render'}</span></div><div class="cov">${cov}</div></section>
+  const c=S.reelCfg||{},st=c.pausa?'In pausa':c.attivo?'Attiva':'Spenta';
+  const ctl=`<section><div class="sec-head"><h2>Pubblicazione: ${st}</h2>${S.isOwner?(c.pausa?`<button class="btn sm" data-ract="cfg" data-k="riprendi" type="button">Togli la pausa</button>`:`<button class="btn sm ${c.attivo?'ghost':''}" data-ract="cfg" data-k="${c.attivo?'spegni':'accendi'}" type="button">${c.attivo?'Spegni':'Accendi'}</button>`):''}</div>
+    <div class="status-note" style="max-width:none">${c.pausa?'Ferma da sola: '+esc(c.motivo||'errore di Instagram')+'. Controlla Stato dell\'account su Instagram prima di riprendere.':c.attivo?'Esce un reel di prova a ogni slot, qualche minuto dopo l\'ora (variazione casuale). Al primo errore di Instagram si mette in pausa da sola e avvisa per email.':'Nessun reel esce finché non la accendi.'}</div></section>`;
+  return `${ctl}<section><div class="sec-head"><h2>Copertura</h2><span class="note">${ap.length?ap.length+' approvati in attesa di render':'Nessuno in attesa di render'}</span></div><div class="cov">${cov}</div></section>
     <section><div class="sec-head"><h2>Prossime uscite</h2><span class="note">Tocca un reel per cambiare testo o caption</span></div><div class="list">${rows}</div></section>`}
 function reelPublished(){const L=rBy('pubblicato').sort((a,b)=>(b.pubblicatoIl||0)-(a.pubblicatoIl||0));
   return list(L,r=>`<div class="row"><div class="d"><b>${r.pubblicatoIl?new Date(r.pubblicatoIl).getDate():'—'}</b><small>${r.pubblicatoIl?new Date(r.pubblicatoIl).toLocaleDateString('it-IT',{month:'short'})+' '+new Date(r.pubblicatoIl).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):''}</small></div>
@@ -1023,6 +1026,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ract
   if(a==='tab'){S.reelTab=b.dataset.k;S.deckSeen=false;render(true)}
   else if(a==='ok'||a==='no')reelDecide(a==='ok'?'approvato':'scartato');
   else if(a==='edit'){const r=rBy('proposta')[0];if(r)openSheet('reels',r.id)}
+  else if(a==='cfg'){if(!S.isOwner)return;const k=b.dataset.k,o=k==='accendi'?{attivo:true,pausa:false}:k==='spegni'?{attivo:false}:{pausa:false,motivo:''};
+    try{await S.db.collection('config').doc('reel').set({...o,updatedAt:Date.now(),updatedBy:whoName()},{merge:true});toast(k==='accendi'?'Pubblicazione accesa':k==='spegni'?'Pubblicazione spenta':'Pausa tolta')}catch(err){toast(errMsg(err))}}
   else if(a==='undo'){S.reelWhy=null;reelUndo()}
   else if(a==='why'){const id=S.reelWhy;S.reelWhy=null;render(true);if(id)try{await S.db.collection('reels').doc(id).update({motivo:b.dataset.k})}catch(err){toast(errMsg(err))}}
   else if(a==='skip'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Sicuro?';return}
@@ -1096,6 +1101,7 @@ function startData(){const sub=(k,q,map)=>unsubs.push(q.onSnapshot(s=>{S[k]=s.do
   ['tasks','deadlines','events','posts','campaigns','metrics','uploads','links'].forEach(k=>sub(k,k==='uploads'?S.db.collection(k).orderBy('createdAt','desc').limit(600):S.db.collection(k)));
   sub('members',S.db.collection('members'),()=>{const me=S.members.find(m=>lc(m.email)===S.email);if(me&&me.name)S.myName=me.name});
   // reel di prova: se le regole non sono ancora pubblicate non ricarica la pagina, avvisa e basta
+  unsubs.push(S.db.collection('config').doc('reel').onSnapshot(d=>{S.reelCfg=d.exists?d.data():{};rerender()},()=>{}));
   unsubs.push(S.db.collection('reels').onSnapshot(s=>{S.reels=s.docs.map(d=>({id:d.id,...d.data()}));S.reelsErr=false;S.loaded.reels=true;rerender()},()=>{S.reelsErr=true;S.loaded.reels=true;rerender()}));
   unsubs.push(S.db.collection('config').doc('drive').onSnapshot(d=>{S.drive=d.exists?d.data():{};rerender()},()=>{}));
   unsubs.push(S.db.collection('config').doc('channels').onSnapshot(d=>{S.channels=d.exists?d.data():{};applySettings();rerender()},()=>{}));
