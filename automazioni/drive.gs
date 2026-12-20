@@ -215,7 +215,9 @@ function reelSync_() {
       const s = v => String(v == null ? '' : v).slice(0, 4000);
       fsWrite_(FS_ROOT() + '/reels/' + id, {
         stato: 'proposta', format: fmt, canzone: s(p.canzone).slice(0, 120), luogo: s(p.luogo).slice(0, 120),
-        testo: s(p.testo).slice(0, 300), caption: s(p.caption), perche: s(p.perche).slice(0, 400), sorgente: s(p.sorgente).slice(0, 200),
+        testo: s(p.testo).slice(0, 300), caption: s(p.caption),
+        // le versioni proposte restano: la skill confronta proposto → corretto da Gabriele e impara
+        testoProposto: s(p.testo).slice(0, 300), captionProposto: s(p.caption), perche: s(p.perche).slice(0, 400), sorgente: s(p.sorgente).slice(0, 200),
         inizio: Number(p.inizio) || 0, fine: Number(p.fine) || 0, durata: Number(p.durata) || Math.max(0, (Number(p.fine) || 0) - (Number(p.inizio) || 0)),
         previewId: byName[p.preview] || '', thumb: thumb, ordine: ord++, createdAt: Date.now()
       });

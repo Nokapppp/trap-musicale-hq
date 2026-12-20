@@ -960,6 +960,7 @@ function reelDeck(P){
     <div class="racts"><button class="sm" data-ract="undo" type="button" aria-label="Annulla l'ultima scelta" ${S.reelUndo?'':'disabled'}>↶</button>
       <button data-ract="no" type="button" aria-label="Scarta">✕</button><button class="sm" data-ract="edit" type="button" aria-label="Modifica testi">✎</button>
       <button class="ok" data-ract="ok" type="button" aria-label="Approva">✓</button></div>
+    ${S.reelWhy?`<div class="filters" id="rwhy" style="margin:4px 0 10px"><span class="note">Perché scartato?</span>${['Testo','Caption','Clip','Canzone','Altro'].map(m=>`<button class="chip" data-ract="why" data-k="${m}" type="button">${m}</button>`).join('')}</div>`:''}
     <p class="note" style="text-align:center;margin:0 0 14px" id="rcount"></p><div class="rinfo" id="rinfo"></div>`}
 function rCardHtml(r,back){const v=RV[r.id];
   return `<div class="rcard ${back?'back':''}" data-id="${esc(r.id)}">${okThumb(r.thumb)?`<img class="po" src="${r.thumb}" alt="">`:''}
@@ -993,7 +994,7 @@ function bindSwipe(el){let x0=0,y0=0,dx=0,on=false;
 async function reelDecide(st){const r=rBy('proposta')[0];if(!r||S.reelBusy)return;S.reelBusy=true;
   const el=document.querySelector('#deck .rcard:not(.back)'),dir=st==='approvato'?1:-1;
   if(el){el.style.transform=`translateX(${dir*140}%) rotate(${dir*22}deg)`;el.style.setProperty(dir>0?'--ok':'--no',1);el.style.opacity='0'}
-  try{await S.db.collection('reels').doc(r.id).update({stato:st,decisoIl:Date.now(),decisoDa:whoName()});S.reelUndo=r.id;toast(st==='approvato'?'Approvato: va al render':'Scartato')}
+  try{await S.db.collection('reels').doc(r.id).update({stato:st,decisoIl:Date.now(),decisoDa:whoName()});S.reelUndo=r.id;S.reelWhy=st==='scartato'?r.id:null;toast(st==='approvato'?'Approvato: va al render':'Scartato')}
   catch(e){toast(errMsg(e))}
   setTimeout(()=>{S.reelBusy=false;render(true)},230)}
 async function reelUndo(){const id=S.reelUndo;if(!id)return;S.reelUndo=null;
@@ -1022,7 +1023,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ract
   if(a==='tab'){S.reelTab=b.dataset.k;S.deckSeen=false;render(true)}
   else if(a==='ok'||a==='no')reelDecide(a==='ok'?'approvato':'scartato');
   else if(a==='edit'){const r=rBy('proposta')[0];if(r)openSheet('reels',r.id)}
-  else if(a==='undo')reelUndo();
+  else if(a==='undo'){S.reelWhy=null;reelUndo()}
+  else if(a==='why'){const id=S.reelWhy;S.reelWhy=null;render(true);if(id)try{await S.db.collection('reels').doc(id).update({motivo:b.dataset.k})}catch(err){toast(errMsg(err))}}
   else if(a==='skip'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Sicuro?';return}
     try{await S.db.collection('reels').doc(b.dataset.id).update({stato:'scartato',decisoIl:Date.now(),decisoDa:whoName()});toast('Tolto dalla coda')}catch(err){toast(errMsg(err))}}});
 document.addEventListener('keydown',e=>{if(route()!=='reel'||S.sheet||(S.reelTab||'approva')!=='approva'||/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||'')))return;
