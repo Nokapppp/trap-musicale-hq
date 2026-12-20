@@ -89,6 +89,7 @@ function doPost(e) {
     if (!email) return out({ ok: false, error: 'not_signed_in' });
     if (!nelTeam_(email)) return out({ ok: false, error: 'not_member' });
     if (b.action === 'search') return out({ ok: true, files: cerca_(String(b.q || ''), String(b.dest || '')) });
+    if (b.action === 'reelPreview') return out(reelPreview_(b.id));
     const bytes = Utilities.base64Decode(b.data || '');
     if (bytes.length > HQ.MAX_MB * 1024 * 1024) return out({ ok: false, error: 'too_big' });
     const name = String(b.name || 'file').replace(/[\/\\]/g, '-').slice(0, 180);
@@ -167,6 +168,82 @@ function smista() {
     const fmt = (FORMATS.find(x => x[1].split(' ').indexOf(ext) >= 0) || ['Altro'])[0];
     f.moveTo(cartella_(cartella_(root, dest), fmt));
   }
+  try { reelSync_(); } catch (e) { Logger.log('Reel di prova: ' + e); }
+}
+/* ---------- reel di prova ----------
+ * Cartelle in "Trap Musicale HQ / Reel di prova":
+ *   Da lavorare/{Live,Suonato,Studio,Backstage}  video interi
+ *   Proposte/   la skill mette qui <lotto>.json + le anteprime (mp4 leggeri)
+ *   Pronti/     la skill mette qui le clip finali, nome file = id del reel (es. 20261220_live_ansedonia_ansedonia_01.mp4)
+ *   Pubblicati/ Lavorati/
+ * Ogni 15 minuti (dentro "smista"): importa le proposte nel sito, segna "pronto" i reel renderizzati
+ * e scrive coda.json (lo stato di tutti i reel) che la skill legge. */
+const REEL_FMT = ['Live', 'Suonato', 'Studio', 'Backstage'];
+const REEL_SUB = ['Da lavorare', 'Proposte', 'Pronti', 'Pubblicati', 'Lavorati'];
+function reelCartelle_() {
+  const root = cartella_(DriveApp.getFolderById(prop_('ROOT_ID')), 'Reel di prova'), o = { root: root };
+  REEL_SUB.forEach(n => o[n] = cartella_(root, n));
+  REEL_FMT.forEach(f => cartella_(o['Da lavorare'], f));
+  if (prop_('REEL_ID') !== root.getId()) setProp_('REEL_ID', root.getId());
+  return o;
+}
+function installaReel() { const C = reelCartelle_(); Logger.log('Cartella reel: ' + C.root.getUrl()); }
+const reelId_ = s => /^[a-z0-9][a-z0-9_-]{2,119}$/.test(String(s || '')) ? String(s) : '';
+function reelDoc_(id) {
+  const r = UrlFetchApp.fetch(FS_ROOT() + '/reels/' + encodeURIComponent(id), { headers: auth_(), muteHttpExceptions: true });
+  return r.getResponseCode() === 200 ? fromFs_({ mapValue: { fields: JSON.parse(r.getContentText()).fields || {} } }) : null;
+}
+function reelFiles_(folder, fn) {
+  const fs = folder.getFiles(); while (fs.hasNext()) fn(fs.next());
+  const ds = folder.getFolders(); while (ds.hasNext()) reelFiles_(ds.next(), fn);
+}
+function reelSync_() {
+  const C = reelCartelle_(), done = cartella_(C['Proposte'], 'importati');
+  // 1. proposte → sito
+  const byName = {}; const pf = C['Proposte'].getFiles(); const jsons = [];
+  while (pf.hasNext()) { const f = pf.next(); if (/\.json$/i.test(f.getName())) jsons.push(f); else byName[f.getName()] = f.getId(); }
+  let ord = Date.now();
+  jsons.forEach(f => {
+    let L = [];
+    try { const j = JSON.parse(f.getBlob().getDataAsString()); L = Array.isArray(j) ? j : (j.proposte || [j]); }
+    catch (e) { Logger.log('Proposte illeggibili in ' + f.getName() + ': ' + e); f.setName('ERRORE_' + f.getName()); f.moveTo(done); return; }
+    L.forEach(p => {
+      const id = reelId_(p.id);
+      if (!id || reelDoc_(id)) return;
+      const fmt = REEL_FMT.indexOf(p.format) >= 0 ? p.format : '';
+      const thumb = typeof p.thumb === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.thumb) && p.thumb.length < 200000 ? p.thumb : '';
+      const s = v => String(v == null ? '' : v).slice(0, 4000);
+      fsWrite_(FS_ROOT() + '/reels/' + id, {
+        stato: 'proposta', format: fmt, canzone: s(p.canzone).slice(0, 120), luogo: s(p.luogo).slice(0, 120),
+        testo: s(p.testo).slice(0, 300), caption: s(p.caption), perche: s(p.perche).slice(0, 400), sorgente: s(p.sorgente).slice(0, 200),
+        inizio: Number(p.inizio) || 0, fine: Number(p.fine) || 0, durata: Number(p.durata) || Math.max(0, (Number(p.fine) || 0) - (Number(p.inizio) || 0)),
+        previewId: byName[p.preview] || '', thumb: thumb, ordine: ord++, createdAt: Date.now()
+      });
+    });
+    f.moveTo(done);
+  });
+  // 2. clip finali in "Pronti" → stato "pronto"
+  reelFiles_(C['Pronti'], f => {
+    if (/\[coda\]/.test(f.getDescription() || '') || !/\.(mp4|mov)$/i.test(f.getName())) return;
+    const id = reelId_(f.getName().replace(/\.[^.]+$/, '')); const d = id && reelDoc_(id);
+    if (!d) return;
+    if (d.stato === 'approvato') fsPatch_(FS_ROOT() + '/reels/' + id, { stato: 'pronto', fileId: f.getId(), prontoIl: Date.now() });
+    f.setDescription(((f.getDescription() || '') + ' [coda]').trim());
+  });
+  // 3. coda.json per la skill
+  const all = leggiTutto_('reels').map(r => { const o = Object.assign({}, r); delete o.thumb; return o; });
+  const txt = JSON.stringify({ aggiornato: new Date().toISOString(), palinsesto: REEL_SLOT, reels: all }, null, 1);
+  const it = C.root.getFilesByName('coda.json');
+  if (it.hasNext()) it.next().setContent(txt); else C.root.createFile('coda.json', txt, 'application/json');
+}
+// Palinsesto fisso (ora di Roma). Se all'orario non c'è un reel pronto di quel format, lo slot salta.
+const REEL_SLOT = [[0, 'Live'], [3, 'Studio'], [6, 'Live'], [9, 'Backstage'], [12, 'Live'], [15, 'Suonato'], [18, 'Live'], [21, 'Suonato']];
+// Anteprima per lo swipe nel sito: solo file dentro "Reel di prova", fino a 15 MB.
+function reelPreview_(id) {
+  const f = DriveApp.getFileById(String(id || ''));
+  if (!prop_('REEL_ID') || percorso_(f, prop_('REEL_ID'), {}) === null) return { ok: false, error: 'not_allowed' };
+  if (f.getSize() > 15 * 1024 * 1024) return { ok: false, error: 'too_big' };
+  return { ok: true, mime: f.getMimeType(), data: Utilities.base64Encode(f.getBlob().getBytes()) };
 }
 function slug_(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
 

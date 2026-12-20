@@ -32,6 +32,8 @@ service cloud.firestore {
     match /metrics/{id}   { allow read, write: if isMember(); }
     match /uploads/{id}   { allow read, write: if isMember(); }
     match /links/{id}     { allow read, write: if isMember(); }
+    // Reel di prova: proposte, approvazioni e coda del palinsesto (le crea lo script Drive).
+    match /reels/{id}     { allow read, update: if isMember(); allow create, delete: if isOwner(); }
 
     // Tutto il resto è chiuso.
     match /{path=**} { allow read, write: if false; }
