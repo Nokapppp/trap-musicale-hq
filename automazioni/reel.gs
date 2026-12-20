@@ -94,7 +94,8 @@ function reelPulisci_() {
 function reelIdDa_(r) { return reelId_(DriveApp.getFileById(r.fileId).getName().replace(/\.[^.]+$/, '')); }
 
 function igPost_(path, params) {
-  const r = UrlFetchApp.fetch(SOCIAL.IG_GRAPH + path, { method: 'post', muteHttpExceptions: true, payload: Object.assign({}, params, { access_token: sp_('IG_TOKEN') }) });
+  const base = sp_('IG_MODE') === 'instagram' ? SOCIAL.IG_GRAPH : SOCIAL.FB_GRAPH;
+  const r = UrlFetchApp.fetch(base + path, { method: 'post', muteHttpExceptions: true, payload: Object.assign({}, params, { access_token: sp_('IG_TOKEN') }) });
   const j = JSON.parse(r.getContentText() || '{}');
   if (j.error) throw new Error((j.error.error_user_msg || j.error.message || 'errore') + ' [' + path + ' ' + (j.error.code || '') + ']');
   return j;
@@ -102,7 +103,7 @@ function igPost_(path, params) {
 
 // Un reel di prova, in 4 passi: contenitore → caricamento del file → attesa elaborazione → pubblicazione.
 function reelPubblica_(r, cfg) {
-  if (sp_('IG_MODE') !== 'instagram' || !sp_('IG_TOKEN') || !sp_('IG_USER_ID')) throw new Error('Instagram Ufficiale non collegato con Instagram Login');
+  if (!sp_('IG_TOKEN') || !sp_('IG_USER_ID')) throw new Error('Instagram Ufficiale non collegato');
   const uid = sp_('IG_USER_ID');
   const pend = prop_('REEL_PENDING');   // contenitore già caricato in un controllo precedente
   let cid = pend && pend.split('|')[0] === r.fileId ? pend.split('|')[1] : '';
@@ -134,4 +135,15 @@ function reelPubblica_(r, cfg) {
   let link = '';
   try { link = igGet_('/' + pub.id, { fields: 'permalink' }).permalink || ''; } catch (e) {}
   return { mediaId: pub.id, permalink: link };
+}
+
+/* ---------- prova manuale: 1 reel di prova da un file Drive ----------
+ * Incolla l'id del file e la caption, poi esegui "provaReel". Non tocca la coda né il palinsesto. */
+const PROVA = { FILE_ID: '', CAPTION: '' };
+function provaReel() {
+  if (!PROVA.FILE_ID) throw new Error('Manca PROVA.FILE_ID');
+  PROFILO_ = profili_()[0];
+  let out = reelPubblica_({ fileId: PROVA.FILE_ID, caption: PROVA.CAPTION }, {});
+  for (let i = 0; out.attesa && i < 2; i++) out = reelPubblica_({ fileId: PROVA.FILE_ID, caption: PROVA.CAPTION }, {});
+  Logger.log(out.attesa ? 'Instagram sta ancora elaborando: riesegui provaReel tra un minuto.' : 'Pubblicato come reel di prova: ' + (out.permalink || out.mediaId));
 }
