@@ -1031,20 +1031,20 @@ function reelUploadForm(){const dr=S.drive||{};if(!dr.uploadUrl)return `<div cla
     <div class="form"><label>Canzone<input id="ru-song" list="ru-songs" maxlength="60" required placeholder="Es. Ansedonia" value="${esc(u.canzone||'')}"></label>
       ${u.format==='Live'?`<label>Luogo<input id="ru-place" list="ru-places" maxlength="60" required placeholder="Es. Orbetello" value="${esc(u.luogo||'')}"></label>`:''}</div>
     <datalist id="ru-songs">${songs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="ru-places">${places.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
-    <label class="drop" for="ru-file"><b id="ru-lab">Scegli i video</b><span class="note">Video interi, anche grandi (4K, minuti). Format e canzone sono obbligatori.</span><input id="ru-file" type="file" accept="video/*" multiple></label>
+    <label class="drop" for="ru-file"><b id="ru-lab">Scegli i video</b><span class="note">Video interi, anche grandi (4K, minuti). Format e canzone sono obbligatori.</span><input id="ru-file" type="file" accept="video/*,.mov,.mp4,.m4v,.mkv,.webm,.avi,.mts" multiple></label>
     <div class="acts"><button class="btn" type="submit" id="ru-btn" ${S.rupBusy?'disabled':''}>Carica</button></div>
     <div id="ru-prog" ${S.rupBusy||u.msg?'':'hidden'}><div class="note" id="ru-txt">${esc(u.msg||'')}</div><div class="prog"><i id="ru-bar"></i></div></div>
     <p class="note" style="text-align:center;margin:0">Vanno in Drive, Reel di prova › Da lavorare › ${esc(u.format||'Format')}${u.format==='Live'?' › Luogo - Canzone':' › Canzone'}. Da lì Claude li taglia e le proposte arrivano in "Da approvare". Tieni la pagina aperta finché finisce.</p>
   </form></section>`}
 async function reelUpload(){if(S.rupBusy)return;const u=S.rup=S.rup||{};u.canzone=$('ru-song').value.trim();u.luogo=$('ru-place')?$('ru-place').value.trim():'';
   const files=[...$('ru-file').files];
-  if(!u.format){toast('Scegli il format');return}if(!u.canzone){toast('Scrivi la canzone');return}if(u.format==='Live'&&!u.luogo){toast('Scrivi il luogo del live');return}
-  if(!files.length){toast('Scegli almeno un video');return}const nv=files.find(f=>!/^video\//.test(f.type));if(nv){toast(nv.name+' non è un video');return}
+  if(!u.format){toast('Scegli prima il format: Live, Suonato, Studio o Backstage');return}if(!u.canzone){toast('Scrivi la canzone');return}if(u.format==='Live'&&!u.luogo){toast('Scrivi il luogo del live');return}
+  if(!files.length){toast('Scegli almeno un video');return}const isV=f=>/^video\//.test(f.type)||/\.(mov|mp4|m4v|mkv|webm|avi|mts|hevc)$/i.test(f.name),nv=files.find(f=>!isV(f));if(nv){toast(nv.name+' non è un video');return}
   S.rupBusy=true;$('ru-btn').disabled=true;$('ru-prog').hidden=false;let ok=0;const tot=files.reduce((a,f)=>a+f.size,0);let sent=0;
   const show=(t,done)=>{$('ru-txt').textContent=t;$('ru-bar').style.width=Math.round(done/tot*100)+'%'};
   for(const [i,f] of files.entries()){const lab=`${i+1} di ${files.length}: ${f.name}`;
     try{const idToken=await firebase.auth().currentUser.getIdToken();
-      const r=await fetch(S.drive.uploadUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken,action:'reelUpload',format:u.format,canzone:u.canzone,luogo:u.format==='Live'?u.luogo:'',name:f.name,size:f.size,mimeType:f.type})});
+      const r=await fetch(S.drive.uploadUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken,action:'reelUpload',format:u.format,canzone:u.canzone,luogo:u.format==='Live'?u.luogo:'',name:f.name,size:f.size,mimeType:/^video\//.test(f.type)?f.type:'video/'+(/\.mov$/i.test(f.name)?'quicktime':'mp4')})});
       const p=await r.json();if(!p.ok)throw new Error(p.error||'errore');
       let off=0,tries=0;
       while(off<f.size){const end=Math.min(off+RUP_CHUNK,f.size);
