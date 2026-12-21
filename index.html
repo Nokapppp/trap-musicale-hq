@@ -260,6 +260,32 @@ h3{margin:0;font-size:14px;font-weight:700}
 @media (min-width:761px){.toast{bottom:28px}}
 .foot{display:flex;justify-content:space-between;gap:12px;padding:16px 20px 22px;font-size:11px;font-weight:600;color:var(--mute);max-width:1080px;margin:0 auto}
 @media (max-width:760px){.foot{display:none}}
+/* reel di prova: approvazione a swipe */
+.deck{position:relative;height:min(calc(100svh - 300px),620px);min-height:340px;aspect-ratio:9/16;max-width:100%;margin:0 auto}
+.rcard{position:absolute;inset:0;background:#111;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .28s ease,opacity .28s;--ok:0;--no:0}
+.rcard.drag{transition:none}
+.rcard.back{transform:scale(.95);opacity:.55;pointer-events:none}
+.rcard video,.rcard img.po{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#111}
+.rcard .ov{position:absolute;left:9%;right:9%;top:15%;text-align:center;color:#fff;font-weight:700;font-size:19px;line-height:1.2;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 16px rgba(0,0,0,.35);white-space:pre-line;pointer-events:none}
+.rcard .mt{position:absolute;left:0;right:0;bottom:0;padding:40px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 10px;pointer-events:none}
+.rcard .mt b{font-size:13px}
+.rcard .st{position:absolute;top:18px;padding:4px 10px;border:2px solid #fff;color:#fff;font-weight:900;font-size:22px;letter-spacing:.08em;pointer-events:none}
+.rcard .st.ok{left:16px;transform:rotate(-12deg);opacity:var(--ok)}
+.rcard .st.no{right:16px;transform:rotate(12deg);opacity:var(--no)}
+.rcard .snd{position:absolute;right:10px;top:10px;color:#fff;font-size:11px;font-weight:700;background:rgba(0,0,0,.45);padding:3px 8px;pointer-events:none}
+.rcard .ld{position:absolute;left:0;right:0;top:50%;text-align:center;color:rgba(255,255,255,.7);font-size:12px;pointer-events:none}
+.racts{display:flex;justify-content:center;align-items:center;gap:18px;margin:18px 0 6px}
+.racts button{width:58px;height:58px;border-radius:50%;border:1px solid var(--ink);background:var(--glass);font-size:22px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center}
+.racts button.ok{background:var(--ink);color:#fff}
+.racts button.sm{width:44px;height:44px;font-size:16px}
+.racts button:disabled{opacity:.3}
+.rinfo{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.rinfo .cap{white-space:pre-line;background:var(--glass);padding:12px 14px}
+.cov{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cov div{background:var(--glass);padding:12px;text-align:center}
+.cov b{display:block;font-size:22px}
+.cov .lo{color:#b3261e}
+@media (max-width:520px){.cov{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -350,7 +376,7 @@ const hidden=k=>((S.settings||{}).hidden||[]).includes(k);
 /* ====================== stato ====================== */
 const S={db:null,email:'',uid:'',myName:'',isOwner:false,
   members:[],tasks:[],deadlines:[],events:[],posts:[],campaigns:[],metrics:[],uploads:[],drive:{},channels:{},
-  settings:{},links:[],loaded:{},taskF:'aperte',postF:'attivi',mkScale:'settimana',calYM:null,calDay:null,sheet:null,del:false,uploading:false};
+  settings:{},links:[],reels:[],loaded:{},taskF:'aperte',postF:'attivi',mkScale:'settimana',calYM:null,calDay:null,sheet:null,del:false,uploading:false};
 
 /* ====================== utilità ====================== */
 const $=id=>document.getElementById(id);
@@ -379,6 +405,11 @@ const periodLabel=(scale,p)=>scale==='mese'?new Date(p+'-01T12:00:00').toLocaleD
 
 /* ====================== schede (aggiungi / modifica) ====================== */
 const SPEC={
+  reels:{one:'Reel di prova',fields:r=>[
+    {k:'testo',l:'Testo a schermo',t:'textarea',full:1,ph:'Il gancio dei primi 3 secondi'},
+    {k:'caption',l:'Caption',t:'textarea',full:1},
+    {k:'format',l:'Format',t:'select',o:RFMT.map(x=>[x,x])},{k:'canzone',l:'Canzone',t:'text'},
+    {k:'luogo',l:'Luogo (solo Live)',t:'text'}]},
   tasks:{one:'attività',fields:t=>[
     {k:'title',l:'Cosa va fatto',t:'text',req:1,full:1,ph:'Es. Mandare il master al distributore'},
     {k:'owner',l:'Responsabile',t:'person'},{k:'due',l:'Entro il',t:'date'},
@@ -454,13 +485,13 @@ function field(f,doc){
   else inp=`<input id="${id}" type="${f.t==='url'?'url':f.t}" ${f.t==='text'||f.t==='url'?'maxlength="500"':''} ${f.req?'required':''} ${f.ro?'readonly':''} value="${esc(v)}" placeholder="${esc(f.ph||'')}" ${f.t==='email'?'autocapitalize="off" autocomplete="off"':''}>`;
   return `<label class="${cls}" for="${id}">${esc(f.l)}${inp}</label>`}
 function openSheet(col,id,preset){
-  const L={tasks:S.tasks,deadlines:S.deadlines,events:S.events,posts:S.posts,campaigns:S.campaigns,members:S.members,uploads:S.uploads,links:S.links}[col];
+  const L={reels:S.reels,tasks:S.tasks,deadlines:S.deadlines,events:S.events,posts:S.posts,campaigns:S.campaigns,members:S.members,uploads:S.uploads,links:S.links}[col];
   let doc=id?(col==='channel'?{...(S.channels[chKey(id)]||{}),id}:(L||[]).find(x=>x.id===id)):null;
   if(id&&!doc)return;doc=doc||{...(preset||{})};
   S.sheet={col,id:id||null};S.del=false;
   const sp=SPEC[col],isNew=!id||col==='channel'&&!S.channels[chKey(id)];
   const title=col==='channel'?CH[id].name+(PROFILES.length>1?' · '+profName(S.profile):''):(isNew?'Nuov'+(/^(attività|scadenza|campagna|persona)$/.test(sp.one)?'a ':'o ')+sp.one:doc.title||doc.name||sp.one);
-  const canDel=id&&col!=='channel'&&(col!=='members'||S.isOwner);
+  const canDel=id&&col!=='channel'&&col!=='reels'&&(col!=='members'||S.isOwner);
   const meta=doc.byName||doc.createdAt?`<span class="note">${doc.byName?'Aggiunto da '+esc(doc.byName):''}${doc.createdAt?' · '+new Date(doc.createdAt).toLocaleDateString('it-IT',{day:'numeric',month:'short'}):''}</span>`:'';
   $('sheet').innerHTML=`<div class="sheet" data-act="closesheet"><div class="in" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="sh"><h2>${esc(title)}</h2><button type="button" data-act="closesheet" aria-label="Chiudi">×</button></div>
@@ -504,7 +535,7 @@ const errMsg=e=>e&&e.code==='permission-denied'?'Non hai il permesso per questa 
 
 /* ====================== menu ====================== */
 const MENU=()=>[['Lavoro',[['attivita','Attività'],['scadenze','Scadenze'],['calendario','Calendario']]],
-  ['Marketing',hidden('marketing')?[]:[['marketing','Panoramica'],...CHANNELS.map(c=>['marketing-'+c.id,c.name]),['campagne','Campagne']]],
+  ['Marketing',hidden('marketing')?[]:[['marketing','Panoramica'],['reel','Reel di prova'],...CHANNELS.map(c=>['marketing-'+c.id,c.name]),['campagne','Campagne']]],
   ['Archivio',[['file','Media'],['drive','Drive'],['link','Link utili']]],['Team',[['team','Team'],...(S.isOwner?[['impostazioni','Impostazioni']]:[])]]].map(([g,L])=>[g,L.filter(([k])=>!hidden(k))]).filter(([,L])=>L.length);
 const TABS=[['home','Home','M3 11l9-7 9 7v9H3z'],['attivita','Attività','M5 6h14M5 12h14M5 18h9'],['calendario','Calendario','M4 6h16v14H4zM4 10h16M9 3v4M15 3v4'],['marketing','Marketing','M4 19V11M10 19V5M16 19v-6M20 19H3'],['file','Media','M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4']];
 function badge(k){
@@ -512,13 +543,14 @@ function badge(k){
   if(k==='scadenze'){const n=S.deadlines.filter(d=>d.status!=='done'&&isDate(d.date)&&daysTo(d.date)>=0&&daysTo(d.date)<=7).length;return n?n+' questa settimana':''}
   if(k==='calendario'){const n=S.events.filter(e=>isDate(e.date)&&daysTo(e.date)>=0&&e.status!=='Annullato').length;return n?n+' in arrivo':''}
   if(k==='campagne'){const n=S.campaigns.filter(c=>c.status==='Attiva'&&inProf(c)).length;return n?n+' attive':''}
+  if(k==='reel'){const n=S.reels.filter(r=>r.stato==='proposta').length;return n?n+' da approvare':''}
   if(k==='team'){return S.members.length?S.members.length+' persone':''}
   return ''}
 function buildMenu(){const r=route();
   $('overlay').innerHTML=`${PROFILES.length>1?`<div class="mprof"><span class="lab">Account</span>${profSwitch()}</div>`:''}<ul class="mgrid">${MENU().map(([g,L])=>`<li><div class="mgh">${esc(nm('g:'+g,g))}</div>${L.map(([k,l])=>`<a href="#${k}" class="${r===k?'on':''}">${esc(k.startsWith('marketing-')?l:k==='marketing'?nm('marketing','Panoramica'):nm(k,l))}${badge(k)?`<small>${esc(badge(k))}</small>`:''}</a>`).join('')}</li>`).join('')}</ul>
     <div class="mout"><a href="#home" class="${r==='home'?'on':''}" style="font-size:15px;font-weight:700">${esc(nm('home','Home'))}</a><button type="button" data-act="logout">Esci</button><span class="note">${esc(S.email)}</span></div>`}
 function setMenu(open){$('overlay').classList.toggle('open',open);$('menubtn').setAttribute('aria-expanded',String(open));$('menubtn').lastChild.textContent=open?'Chiudi':'Menu';if(open)buildMenu()}
-function buildTabs(){const r=route(),grp=r.startsWith('marketing')||r==='campagne'?'marketing':r==='scadenze'?'calendario':r==='drive'||r==='link'?'file':r;
+function buildTabs(){const r=route(),grp=r.startsWith('marketing')||r==='campagne'||r==='reel'?'marketing':r==='scadenze'?'calendario':r==='drive'||r==='link'?'file':r;
   $('tabbar').innerHTML=TABS.filter(([k])=>!hidden(k)).map(([k,l,d])=>`<a href="#${k}" class="${grp===k?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${esc(nm(k,l))}</a>`).join('')}
 
 /* ====================== righe ====================== */
@@ -592,7 +624,7 @@ function viewCalendar(){const A=agenda(),td=today(),day=S.calDay||td,dayL=A.filt
     ${past.length?`<section><div class="sec-head"><h2>Eventi passati</h2></div>${list(past,evRow,'',8)}</section>`:''}`}
 
 /* ---- marketing ---- */
-const mkTabs=r=>`<nav class="mktabs" aria-label="Canali">${[['marketing','Panoramica'],...CHANNELS.map(c=>['marketing-'+c.id,c.name]),...(hidden('campagne')?[]:[['campagne','Campagne']])].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${esc(l)}</a>`).join('')}</nav>`;
+const mkTabs=r=>`<nav class="mktabs" aria-label="Canali">${[['marketing','Panoramica'],['reel','Reel di prova'],...CHANNELS.map(c=>['marketing-'+c.id,c.name]),...(hidden('campagne')?[]:[['campagne','Campagne']])].map(([h,l])=>`<a href="#${h}" class="${r===h?'on':''}">${esc(l)}</a>`).join('')}</nav>`;
 function series(scale){const D=S.metrics.filter(m=>m.scale===scale&&m.values&&inProf(m)).sort((a,b)=>a.period>b.period?1:-1),out={};
   D.forEach(m=>Object.entries(m.values).forEach(([k,v])=>{if(typeof v==='number')(out[k]=out[k]||[]).push([m.period,v])}));return out}
 function spark(pts){if(pts.length<2)return '<svg viewBox="0 0 100 40" preserveAspectRatio="none"></svg>';const V=pts.map(p=>p[1]),mn=Math.min(...V),mx=Math.max(...V),r=mx-mn||1;
@@ -906,17 +938,157 @@ function makeGrain(){const c=document.createElement('canvas');c.width=c.height=1
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(drawBg,200)});
 try{drawBg();makeGrain()}catch(e){}
 
+/* ====================== reel di prova ====================== */
+// Palinsesto fisso (ora di Roma): a ogni orario esce il primo reel pronto di quel format; se non c'è, lo slot salta.
+const RFMT=['Live','Suonato','Studio','Backstage'];
+const RSLOT=[[0,'Live'],[3,'Studio'],[6,'Live'],[9,'Backstage'],[12,'Live'],[15,'Suonato'],[18,'Live'],[21,'Suonato']];
+const RNEED=RFMT.reduce((o,f)=>(o[f]=RSLOT.filter(s=>s[1]===f).length,o),{});
+const rOrd=(a,b)=>(a.ordine||a.createdAt||0)-(b.ordine||b.createdAt||0)||String(a.id).localeCompare(String(b.id));
+const rBy=st=>S.reels.filter(r=>r.stato===st).sort(rOrd);
+const rLabel=r=>[r.format,r.canzone,r.format==='Live'?r.luogo:''].filter(Boolean).join(' · ');
+const rDur=r=>r.durata?Math.round(r.durata)+' s':'';
+const RV={};// anteprime già scaricate: id → url
+function viewReel(){const P=rBy('proposta'),tab=S.reelTab||(P.length?'approva':'carica');
+  const T=[['carica','Carica video',''],['approva','Da approvare',P.length],['palinsesto','Palinsesto',rBy('pronto').length],['pubblicati','Pubblicati','']];
+  const body=tab==='carica'?reelUploadForm():S.reelsErr?`<div class="status-note">Le regole del database non permettono ancora di leggere i reel. Vanno pubblicate le nuove regole Firestore (guida, passo "Reel di prova").</div>`
+    :tab==='carica'?reelUploadForm():tab==='palinsesto'?reelSchedule():tab==='pubblicati'?reelPublished():reelDeck(P);
+  return `${head('Reel di prova','Carica, approva, programma','Carichi i video interi, Claude propone le clip, tu approvi: destra sì, sinistra no, tocco per l\'audio.')}<div style="margin-top:-30px">${mkTabs('reel')}</div>
+    <div class="filters">${T.map(([k,l,n])=>`<button class="chip ${tab===k?'on':''}" data-ract="tab" data-k="${k}" type="button">${l}${n!==''?`<small>${n}</small>`:''}</button>`).join('')}</div>${body}`}
+function reelDeck(P){
+  if(!P.length)return list([],null,S.loaded.reels?'Niente da approvare. Le proposte arrivano quando la skill lavora i video nuovi.':'Carico…');
+  return `<div class="deck" id="deck"></div>
+    <div class="racts"><button class="sm" data-ract="undo" type="button" aria-label="Annulla l'ultima scelta" ${S.reelUndo?'':'disabled'}>↶</button>
+      <button data-ract="no" type="button" aria-label="Scarta">✕</button><button class="sm" data-ract="edit" type="button" aria-label="Modifica testi">✎</button>
+      <button class="ok" data-ract="ok" type="button" aria-label="Approva">✓</button></div>
+    ${S.reelWhy?`<div class="filters" id="rwhy" style="margin:4px 0 10px"><span class="note">Perché scartato?</span>${['Testo','Caption','Clip','Canzone','Altro'].map(m=>`<button class="chip" data-ract="why" data-k="${m}" type="button">${m}</button>`).join('')}</div>`:''}
+    <p class="note" style="text-align:center;margin:0 0 14px" id="rcount"></p><div class="rinfo" id="rinfo"></div>`}
+function rCardHtml(r,back){const v=RV[r.id];
+  return `<div class="rcard ${back?'back':''}" data-id="${esc(r.id)}">${okThumb(r.thumb)?`<img class="po" src="${r.thumb}" alt="">`:''}
+    ${v?`<video src="${v}" playsinline loop ${back?'':'autoplay'} muted></video>`:back?'':`<div class="ld">${r.previewId?'Carico il video…':'Anteprima non disponibile'}</div>`}
+    <div class="ov">${esc(r.testo||'')}</div><div class="mt"><b>${esc(rLabel(r))}</b><span>${esc(rDur(r))}</span></div>
+    <div class="st ok">OK</div><div class="st no">NO</div>${back?'':`<div class="snd">${S.reelAudio?'Audio sì':'Audio no'}</div>`}</div>`}
+function mountDeck(){const d=$('deck');if(!d)return;const P=rBy('proposta');if(!P.length)return;const top=P[0];
+  S.deckTop=top.id;d.innerHTML=(P[1]?rCardHtml(P[1],true):'')+rCardHtml(top,false);
+  const el=d.querySelector('.rcard:not(.back)'),vid=el.querySelector('video');if(vid){vid.muted=!S.reelAudio;vid.play().catch(()=>{})}
+  bindSwipe(el);deckInfo();P.slice(0,3).forEach(loadPreview)}
+function deckInfo(){const P=rBy('proposta'),r=P[0];if(!r)return;const c=$('rcount'),i=$('rinfo');
+  if(c)c.textContent='1 di '+P.length+(r.sorgente?' · da '+r.sorgente:'');
+  if(i)i.innerHTML=`<div><div class="lab">Caption</div><div class="cap">${esc(r.caption||'—')}</div></div>${r.perche?`<p class="note" style="margin:0">Perché: ${esc(r.perche)}</p>`:''}`;
+  const el=document.querySelector('#deck .rcard:not(.back)');if(el){el.querySelector('.ov').textContent=r.testo||'';el.querySelector('.mt b').textContent=rLabel(r)}}
+async function loadPreview(r){if(RV[r.id]||!r.previewId||RV['~'+r.id]||!(S.drive||{}).uploadUrl)return;RV['~'+r.id]=1;
+  try{const idToken=await firebase.auth().currentUser.getIdToken();
+    const res=await fetch(S.drive.uploadUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken,action:'reelPreview',id:r.previewId})});
+    const p=await res.json();if(!p.ok)throw new Error(p.error);
+    const bin=atob(p.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    RV[r.id]=URL.createObjectURL(new Blob([u],{type:/^video\/(mp4|quicktime|webm)$/.test(p.mime)?p.mime:'video/mp4'}));
+    if(S.deckTop===r.id)mountDeck()}
+  catch(e){delete RV['~'+r.id];const el=document.querySelector(`#deck .rcard[data-id="${CSS.escape(r.id)}"] .ld`);if(el)el.textContent='Video non caricato, riprova più tardi'}}
+function bindSwipe(el){let x0=0,y0=0,dx=0,on=false;
+  el.addEventListener('pointerdown',e=>{if(e.button)return;on=true;x0=e.clientX;y0=e.clientY;dx=0;el.setPointerCapture(e.pointerId);el.classList.add('drag')});
+  el.addEventListener('pointermove',e=>{if(!on)return;dx=e.clientX-x0;el.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;el.style.setProperty('--ok',Math.max(0,Math.min(1,dx/110)));el.style.setProperty('--no',Math.max(0,Math.min(1,-dx/110)))});
+  const up=e=>{if(!on)return;on=false;el.classList.remove('drag');
+    if(Math.abs(dx)>110){reelDecide(dx>0?'approvato':'scartato');return}
+    el.style.transform='';el.style.setProperty('--ok',0);el.style.setProperty('--no',0);
+    if(e.type==='pointerup'&&Math.abs(dx)<6&&Math.abs(e.clientY-y0)<6){S.reelAudio=!S.reelAudio;const v=el.querySelector('video');if(v){v.muted=!S.reelAudio;v.play().catch(()=>{})}el.querySelector('.snd').textContent=S.reelAudio?'Audio sì':'Audio no'}};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
+async function reelDecide(st){const r=rBy('proposta')[0];if(!r||S.reelBusy)return;S.reelBusy=true;
+  const el=document.querySelector('#deck .rcard:not(.back)'),dir=st==='approvato'?1:-1;
+  if(el){el.style.transform=`translateX(${dir*140}%) rotate(${dir*22}deg)`;el.style.setProperty(dir>0?'--ok':'--no',1);el.style.opacity='0'}
+  try{await S.db.collection('reels').doc(r.id).update({stato:st,decisoIl:Date.now(),decisoDa:whoName()});S.reelUndo=r.id;S.reelWhy=st==='scartato'?r.id:null;toast(st==='approvato'?'Approvato: va al render':'Scartato')}
+  catch(e){toast(errMsg(e))}
+  setTimeout(()=>{S.reelBusy=false;render(true)},230)}
+async function reelUndo(){const id=S.reelUndo;if(!id)return;S.reelUndo=null;
+  const r=S.reels.find(x=>x.id===id);if(!r||!['approvato','scartato'].includes(r.stato)){toast('Non si può più annullare');render(true);return}
+  try{await S.db.collection('reels').doc(id).update({stato:'proposta',decisoIl:null,decisoDa:null});toast('Annullato')}catch(e){toast(errMsg(e))}}
+// prossimi slot del palinsesto con il reel che uscirà (stessa logica dello script)
+function reelSlots(n){const Q={};RFMT.forEach(f=>Q[f]=rBy('pronto').filter(r=>r.format===f));
+  const now=new Date(),out=[];const d=new Date(now);d.setMinutes(0,0,0);
+  for(let h=0;out.length<n&&h<24*7;h++){const t=new Date(d.getTime()+h*3600e3);if(t<=now)continue;const s=RSLOT.find(x=>x[0]===t.getHours());if(!s)continue;
+    out.push({t,format:s[1],r:Q[s[1]].shift()||null})}
+  return out}
+function reelSchedule(){const pr=rBy('pronto'),ap=rBy('approvato');
+  const cov=RFMT.map(f=>{const n=pr.filter(r=>r.format===f).length,g=Math.floor(n/RNEED[f]);
+    return `<div><span class="lab">${f}</span><b class="${g<2?'lo':''}">${g} ${g===1?'giorno':'giorni'}</b><span class="note">${n} pronti · ${RNEED[f]} al giorno</span></div>`}).join('');
+  const day=t=>{const a=new Date();a.setHours(0,0,0,0);const k=Math.round((new Date(t).setHours(0,0,0,0)-a)/864e5);return k===0?'Oggi':k===1?'Domani':t.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'})};
+  const rows=reelSlots(16).map(s=>`<div class="row ${s.r?'':'done'}"><div class="d"><b>${String(s.t.getHours()).padStart(2,'0')}:00</b><small>${esc(day(s.t))}</small></div>
+    <div class="main" ${s.r?`data-act="open" data-col="reels" data-id="${esc(s.r.id)}"`:''}><div class="t">${s.r?esc(s.r.testo||s.r.id):'Salta: nessun '+esc(s.format)+' pronto'}</div><div class="m">${esc(s.r?rLabel(s.r):s.format)}</div></div>
+    <div class="side">${s.r?`<button class="linkish" data-ract="skip" data-id="${esc(s.r.id)}" type="button">Togli</button>`:''}</div></div>`).join('');
+  const c=S.reelCfg||{},st=c.pausa?'In pausa':c.attivo?'Attiva':'Spenta';
+  const ctl=`<section><div class="sec-head"><h2>Pubblicazione: ${st}</h2>${S.isOwner?(c.pausa?`<button class="btn sm" data-ract="cfg" data-k="riprendi" type="button">Togli la pausa</button>`:`<button class="btn sm ${c.attivo?'ghost':''}" data-ract="cfg" data-k="${c.attivo?'spegni':'accendi'}" type="button">${c.attivo?'Spegni':'Accendi'}</button>`):''}</div>
+    <div class="status-note" style="max-width:none">${c.pausa?'Ferma da sola: '+esc(c.motivo||'errore di Instagram')+'. Controlla Stato dell\'account su Instagram prima di riprendere.':c.attivo?'Esce un reel di prova a ogni slot, qualche minuto dopo l\'ora (variazione casuale). Al primo errore di Instagram si mette in pausa da sola e avvisa per email.':'Nessun reel esce finché non la accendi.'}</div></section>`;
+  return `${ctl}<section><div class="sec-head"><h2>Copertura</h2><span class="note">${ap.length?ap.length+' approvati in attesa di render':'Nessuno in attesa di render'}</span></div><div class="cov">${cov}</div></section>
+    <section><div class="sec-head"><h2>Prossime uscite</h2><span class="note">Tocca un reel per cambiare testo o caption</span></div><div class="list">${rows}</div></section>`}
+function reelPublished(){const L=rBy('pubblicato').sort((a,b)=>(b.pubblicatoIl||0)-(a.pubblicatoIl||0));
+  return list(L,r=>`<div class="row"><div class="d"><b>${r.pubblicatoIl?new Date(r.pubblicatoIl).getDate():'—'}</b><small>${r.pubblicatoIl?new Date(r.pubblicatoIl).toLocaleDateString('it-IT',{month:'short'})+' '+new Date(r.pubblicatoIl).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):''}</small></div>
+    <div class="main" data-act="open" data-col="reels" data-id="${esc(r.id)}"><div class="t">${esc(r.testo||r.id)}</div><div class="m">${esc(rLabel(r))}</div></div>
+    <div class="side">${safeUrl(r.permalink)?`<a class="linkish dark" href="${esc(safeUrl(r.permalink))}" target="_blank" rel="noopener">Apri</a>`:''}</div></div>`,'Ancora nessun reel pubblicato dal palinsesto.',60)}
+/* caricamento dei video interi: niente limite dei 35 MB, il file va a Drive a pezzi da 8 MB */
+const RUP_CHUNK=8*1024*1024;
+function reelUploadForm(){const dr=S.drive||{};if(!dr.uploadUrl)return `<div class="status-note">Drive non è ancora collegato.</div>`;const u=S.rup||{};
+  const songs=[...new Set(S.reels.map(r=>r.canzone).filter(Boolean))],places=[...new Set(S.reels.map(r=>r.luogo).filter(Boolean))];
+  return `<section><form class="upl" id="rupform">
+    <div class="filters" style="margin:0 0 6px">${RFMT.map(f=>`<button class="chip ${u.format===f?'on':''}" data-ract="rfmt" data-k="${f}" type="button">${f}</button>`).join('')}</div>
+    <div class="form"><label>Canzone<input id="ru-song" list="ru-songs" maxlength="60" required placeholder="Es. Ansedonia" value="${esc(u.canzone||'')}"></label>
+      ${u.format==='Live'?`<label>Luogo<input id="ru-place" list="ru-places" maxlength="60" required placeholder="Es. Orbetello" value="${esc(u.luogo||'')}"></label>`:''}</div>
+    <datalist id="ru-songs">${songs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="ru-places">${places.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <label class="drop" for="ru-file"><b id="ru-lab">Scegli i video</b><span class="note">Video interi, anche grandi (4K, minuti). Format e canzone sono obbligatori.</span><input id="ru-file" type="file" accept="video/*" multiple></label>
+    <div class="acts"><button class="btn" type="submit" id="ru-btn" ${S.rupBusy?'disabled':''}>Carica</button></div>
+    <div id="ru-prog" ${S.rupBusy||u.msg?'':'hidden'}><div class="note" id="ru-txt">${esc(u.msg||'')}</div><div class="prog"><i id="ru-bar"></i></div></div>
+    <p class="note" style="text-align:center;margin:0">Vanno in Drive, Reel di prova › Da lavorare › ${esc(u.format||'Format')}${u.format==='Live'?' › Luogo - Canzone':' › Canzone'}. Da lì Claude li taglia e le proposte arrivano in "Da approvare". Tieni la pagina aperta finché finisce.</p>
+  </form></section>`}
+async function reelUpload(){if(S.rupBusy)return;const u=S.rup=S.rup||{};u.canzone=$('ru-song').value.trim();u.luogo=$('ru-place')?$('ru-place').value.trim():'';
+  const files=[...$('ru-file').files];
+  if(!u.format){toast('Scegli il format');return}if(!u.canzone){toast('Scrivi la canzone');return}if(u.format==='Live'&&!u.luogo){toast('Scrivi il luogo del live');return}
+  if(!files.length){toast('Scegli almeno un video');return}const nv=files.find(f=>!/^video\//.test(f.type));if(nv){toast(nv.name+' non è un video');return}
+  S.rupBusy=true;$('ru-btn').disabled=true;$('ru-prog').hidden=false;let ok=0;const tot=files.reduce((a,f)=>a+f.size,0);let sent=0;
+  const show=(t,done)=>{$('ru-txt').textContent=t;$('ru-bar').style.width=Math.round(done/tot*100)+'%'};
+  for(const [i,f] of files.entries()){const lab=`${i+1} di ${files.length}: ${f.name}`;
+    try{const idToken=await firebase.auth().currentUser.getIdToken();
+      const r=await fetch(S.drive.uploadUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken,action:'reelUpload',format:u.format,canzone:u.canzone,luogo:u.format==='Live'?u.luogo:'',name:f.name,size:f.size,mimeType:f.type})});
+      const p=await r.json();if(!p.ok)throw new Error(p.error||'errore');
+      let off=0,tries=0;
+      while(off<f.size){const end=Math.min(off+RUP_CHUNK,f.size);
+        let res;try{res=await fetch(p.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${off}-${end-1}/${f.size}`},body:f.slice(off,end)})}catch(e){res=null}
+        if(res&&(res.status===200||res.status===201)){off=f.size;break}
+        if(res&&res.status===308){const rg=res.headers.get('Range');off=rg?Number(rg.split('-')[1])+1:end;tries=0}
+        else{if(++tries>5)throw new Error('rete');await new Promise(z=>setTimeout(z,1500*tries));
+          const q=await fetch(p.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes */${f.size}`}}).catch(()=>null);
+          if(q&&(q.status===200||q.status===201)){off=f.size;break}if(q&&q.status===308){const rg=q.headers.get('Range');off=rg?Number(rg.split('-')[1])+1:0}}
+        show(`Carico ${lab} · ${Math.round(off/f.size*100)}%`,sent+off)}
+      sent+=f.size;ok++}
+    catch(e){sent+=f.size;toast(f.name+': non caricato'+(String(e.message)==='not_member'?' (non sei nel team)':''))}}
+  S.rupBusy=false;u.msg=`${ok} di ${files.length} video caricati in ${u.format} · ${u.format==='Live'?u.luogo+' - ':''}${u.canzone}`;show(u.msg,tot);$('ru-btn').disabled=false;$('ru-file').value='';$('ru-lab').textContent='Scegli i video';toast(u.msg)}
+document.addEventListener('submit',e=>{if(e.target.id==='rupform'){e.preventDefault();reelUpload()}});
+document.addEventListener('change',e=>{if(e.target.id==='ru-file'){const n=e.target.files.length,mb=[...e.target.files].reduce((a,f)=>a+f.size,0)/1048576;$('ru-lab').textContent=n?`${n} video · ${mb>1024?(mb/1024).toFixed(1)+' GB':Math.round(mb)+' MB'}`:'Scegli i video'}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ract]');if(!b)return;const a=b.dataset.ract;
+  if(a==='tab'){S.reelTab=b.dataset.k;S.deckSeen=false;render(true)}
+  else if(a==='rfmt'){if(S.rupBusy)return;const u=S.rup=S.rup||{};u.canzone=($('ru-song')||{}).value||u.canzone;u.luogo=($('ru-place')||{}).value||u.luogo;u.format=b.dataset.k;u.msg='';render(true)}
+  else if(a==='ok'||a==='no')reelDecide(a==='ok'?'approvato':'scartato');
+  else if(a==='edit'){const r=rBy('proposta')[0];if(r)openSheet('reels',r.id)}
+  else if(a==='cfg'){if(!S.isOwner)return;const k=b.dataset.k,o=k==='accendi'?{attivo:true,pausa:false}:k==='spegni'?{attivo:false}:{pausa:false,motivo:''};
+    try{await S.db.collection('config').doc('reel').set({...o,updatedAt:Date.now(),updatedBy:whoName()},{merge:true});toast(k==='accendi'?'Pubblicazione accesa':k==='spegni'?'Pubblicazione spenta':'Pausa tolta')}catch(err){toast(errMsg(err))}}
+  else if(a==='undo'){S.reelWhy=null;reelUndo()}
+  else if(a==='why'){const id=S.reelWhy;S.reelWhy=null;render(true);if(id)try{await S.db.collection('reels').doc(id).update({motivo:b.dataset.k})}catch(err){toast(errMsg(err))}}
+  else if(a==='skip'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Sicuro?';return}
+    try{await S.db.collection('reels').doc(b.dataset.id).update({stato:'scartato',decisoIl:Date.now(),decisoDa:whoName()});toast('Tolto dalla coda')}catch(err){toast(errMsg(err))}}});
+document.addEventListener('keydown',e=>{if(route()!=='reel'||S.sheet||(S.reelTab||'approva')!=='approva'||/INPUT|TEXTAREA|SELECT/.test((e.target.tagName||'')))return;
+  if(e.key==='ArrowRight')reelDecide('approvato');else if(e.key==='ArrowLeft')reelDecide('scartato')});
+
 /* ====================== render ====================== */
-function render(keep){const r=route();if(hidden(r)||(r==='impostazioni'&&!S.isOwner)||(r.startsWith('marketing-')&&hidden('marketing'))){location.replace('#home');return}
-  const V={link:viewLinks,drive:viewDrive,impostazioni:viewSettings,home:viewHome,attivita:viewTasks,scadenze:viewDeadlines,calendario:viewCalendar,marketing:viewMarketing,campagne:viewCampaigns,file:viewFiles,team:viewTeam};
+function render(keep){const r=route();if(hidden(r)||(r==='impostazioni'&&!S.isOwner)||((r.startsWith('marketing-')||r==='reel')&&hidden('marketing'))){location.replace('#home');return}
+  const V={reel:viewReel,link:viewLinks,drive:viewDrive,impostazioni:viewSettings,home:viewHome,attivita:viewTasks,scadenze:viewDeadlines,calendario:viewCalendar,marketing:viewMarketing,campagne:viewCampaigns,file:viewFiles,team:viewTeam};
   const y=window.scrollY;
   $('main').innerHTML=V[r]?V[r]():r.startsWith('marketing-')?viewChannel(r.slice(10)):viewHome();
   if(keep)window.scrollTo(0,y);else window.scrollTo(0,0);
+  if(r!=='reel')S.deckSeen=false;else{mountDeck();const dk=$('deck');if(dk&&!S.deckSeen){S.deckSeen=true;window.scrollTo(0,dk.getBoundingClientRect().top+window.scrollY-74)}}
   buildTabs();if($('overlay').classList.contains('open'))buildMenu();
   const csv=$('mkcsv');if(csv)csv.onchange=()=>{if(csv.files[0])importCsv(csv.files[0]);csv.value=''};
   const mq=$('m-q');if(mq){mq.oninput=()=>{S.mediaQ=mq.value;filterMedia()};filterMedia()}
   const uf=$('uf-file');if(uf)uf.onchange=()=>{$('uf-lab').textContent=uf.files.length?uf.files.length+' file scelti':'Scegli i file';$('uf-opts').hidden=!uf.files.length}}
-let rT;const rerender=()=>{if(S.uploading)return;clearTimeout(rT);rT=setTimeout(()=>render(true),40)};
+let rT;const rerender=()=>{if(S.uploading||S.rupBusy||(($("ru-file")||{}).files||[]).length)return;
+  // durante lo swipe non ridisegna la card in primo piano: aggiorna solo testi e conteggio
+  if(route()==='reel'&&$('deck')&&!S.reelBusy&&S.deckTop&&(rBy('proposta')[0]||{}).id===S.deckTop){deckInfo();return}
+  clearTimeout(rT);rT=setTimeout(()=>render(true),40)};
 window.addEventListener('hashchange',()=>{setMenu(false);closeSheet();render()});
 $('menubtn').addEventListener('click',()=>setMenu(!$('overlay').classList.contains('open')));
 $('overlay').addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
@@ -967,6 +1139,9 @@ let unsubs=[];
 function startData(){const sub=(k,q,map)=>unsubs.push(q.onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(map)map();S.loaded[k]=true;rerender()},err=>{S.loaded[k]=true;if(err.code==='permission-denied')location.reload()}));
   ['tasks','deadlines','events','posts','campaigns','metrics','uploads','links'].forEach(k=>sub(k,k==='uploads'?S.db.collection(k).orderBy('createdAt','desc').limit(600):S.db.collection(k)));
   sub('members',S.db.collection('members'),()=>{const me=S.members.find(m=>lc(m.email)===S.email);if(me&&me.name)S.myName=me.name});
+  // reel di prova: se le regole non sono ancora pubblicate non ricarica la pagina, avvisa e basta
+  unsubs.push(S.db.collection('config').doc('reel').onSnapshot(d=>{S.reelCfg=d.exists?d.data():{};rerender()},()=>{}));
+  unsubs.push(S.db.collection('reels').onSnapshot(s=>{S.reels=s.docs.map(d=>({id:d.id,...d.data()}));S.reelsErr=false;S.loaded.reels=true;rerender()},()=>{S.reelsErr=true;S.loaded.reels=true;rerender()}));
   unsubs.push(S.db.collection('config').doc('drive').onSnapshot(d=>{S.drive=d.exists?d.data():{};rerender()},()=>{}));
   unsubs.push(S.db.collection('config').doc('channels').onSnapshot(d=>{S.channels=d.exists?d.data():{};applySettings();rerender()},()=>{}));
   unsubs.push(S.db.collection('config').doc('settings').onSnapshot(d=>{S.settings=d.exists?d.data():{};applySettings();rerender()},()=>{}));

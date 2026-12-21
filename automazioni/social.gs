@@ -60,7 +60,7 @@ function collegaInstagram_(p) {
     if (!prop_('INSTA_APP_SECRET')) throw new Error('Manca INSTA_APP_SECRET nelle Proprietà script.');
     const st = ScriptApp.newStateToken().withMethod('instaCallback_').withArgument('p', p).withTimeout(3600).createToken();
     const u = 'https://www.instagram.com/oauth/authorize?client_id=' + prop_('INSTA_APP_ID') + '&redirect_uri=' + encodeURIComponent(redirectUri_())
-      + '&response_type=code&force_reauth=true&scope=' + encodeURIComponent('instagram_business_basic,instagram_business_manage_insights') + '&state=' + encodeURIComponent(st);
+      + '&response_type=code&force_reauth=true&scope=' + encodeURIComponent('instagram_business_basic,instagram_business_manage_insights,instagram_business_content_publish') + '&state=' + encodeURIComponent(st);
     Logger.log('Profilo ' + p + ' – apri questo link ed entra con l\'Instagram @' + sp_('IG_USERNAME') + ':\n' + u);
     return;
   }
