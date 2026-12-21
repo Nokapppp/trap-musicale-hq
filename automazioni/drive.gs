@@ -90,6 +90,7 @@ function doPost(e) {
     if (!nelTeam_(email)) return out({ ok: false, error: 'not_member' });
     if (b.action === 'search') return out({ ok: true, files: cerca_(String(b.q || ''), String(b.dest || '')) });
     if (b.action === 'reelPreview') return out(reelPreview_(b.id));
+    if (b.action === 'reelUpload') return out(reelUpload_(b, email));
     const bytes = Utilities.base64Decode(b.data || '');
     if (bytes.length > HQ.MAX_MB * 1024 * 1024) return out({ ok: false, error: 'too_big' });
     const name = String(b.name || 'file').replace(/[\/\\]/g, '-').slice(0, 180);
@@ -237,6 +238,32 @@ function reelSync_() {
   const txt = JSON.stringify({ aggiornato: new Date().toISOString(), palinsesto: REEL_SLOT, reels: all }, null, 1);
   const it = C.root.getFilesByName('coda.json');
   if (it.hasNext()) it.next().setContent(txt); else C.root.createFile('coda.json', txt, 'application/json');
+}
+// Caricamento dei video interi (raw) dal sito, senza limite dei 35 MB: lo script apre una sessione di
+// caricamento "resumable" di Drive nella cartella giusta e il browser ci manda il file a pezzi, direttamente.
+// Cartella: Da lavorare/<Format>/<Luogo - Canzone> per i Live, Da lavorare/<Format>/<Canzone> per gli altri.
+const REEL_ORIGIN = 'https://nokapppp.github.io';
+function reelUpload_(b, email) {
+  const fmt = REEL_FMT.indexOf(b.format) >= 0 ? b.format : '';
+  const pulito = v => String(v || '').replace(/[\/\\:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const canzone = pulito(b.canzone), luogo = pulito(b.luogo);
+  const size = Number(b.size) || 0, mime = String(b.mimeType || '');
+  if (!fmt) return { ok: false, error: 'format' };
+  if (!canzone || (fmt === 'Live' && !luogo)) return { ok: false, error: 'classificazione' };
+  if (!/^video\//.test(mime) || size <= 0 || size > 10 * 1024 * 1024 * 1024) return { ok: false, error: 'file' };
+  const C = reelCartelle_();
+  const dir = cartella_(cartella_(C['Da lavorare'], fmt), fmt === 'Live' ? luogo + ' - ' + canzone : canzone);
+  const ext = (String(b.name || '').match(/\.([a-z0-9]{2,5})$/i) || [, 'mp4'])[1].toLowerCase();
+  const name = [Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyyMMdd'), slug_(fmt), slug_(canzone), luogo ? slug_(luogo) : '', slug_(String(b.name || 'video').replace(/\.[^.]+$/, '')).slice(0, 40)]
+    .filter(Boolean).join('_') + '.' + ext;
+  const r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,webViewLink', {
+    method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+    headers: Object.assign(auth_(), { 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size), Origin: REEL_ORIGIN }),
+    payload: JSON.stringify({ name: name, parents: [dir.getId()], description: ('Format: ' + fmt + ' · Canzone: ' + canzone + (luogo ? ' · Luogo: ' + luogo : '') + ' · caricato da ' + email).slice(0, 300) })
+  });
+  const loc = r.getHeaders()['Location'] || r.getHeaders()['location'];
+  if (r.getResponseCode() !== 200 || !loc) return { ok: false, error: 'drive_' + r.getResponseCode() };
+  return { ok: true, uploadUrl: loc, name: name, folder: fmt + '/' + dir.getName() };
 }
 // Palinsesto fisso (ora di Roma). Se all'orario non c'è un reel pronto di quel format, lo slot salta.
 const REEL_SLOT = [[0, 'Live'], [3, 'Studio'], [6, 'Live'], [9, 'Backstage'], [12, 'Live'], [15, 'Suonato'], [18, 'Live'], [21, 'Suonato']];
