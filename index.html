@@ -948,9 +948,9 @@ const rBy=st=>S.reels.filter(r=>r.stato===st).sort(rOrd);
 const rLabel=r=>[r.format,r.canzone,r.format==='Live'?r.luogo:''].filter(Boolean).join(' · ');
 const rDur=r=>r.durata?Math.round(r.durata)+' s':'';
 const RV={};// anteprime già scaricate: id → url
-function viewReel(){const tab=S.reelTab||'approva',P=rBy('proposta');
+function viewReel(){const P=rBy('proposta'),tab=S.reelTab||(P.length?'approva':'carica');
   const T=[['carica','Carica video',''],['approva','Da approvare',P.length],['palinsesto','Palinsesto',rBy('pronto').length],['pubblicati','Pubblicati','']];
-  const body=S.reelsErr?`<div class="status-note">Le regole del database non permettono ancora di leggere i reel. Vanno pubblicate le nuove regole Firestore (guida, passo "Reel di prova").</div>`
+  const body=tab==='carica'?reelUploadForm():S.reelsErr?`<div class="status-note">Le regole del database non permettono ancora di leggere i reel. Vanno pubblicate le nuove regole Firestore (guida, passo "Reel di prova").</div>`
     :tab==='carica'?reelUploadForm():tab==='palinsesto'?reelSchedule():tab==='pubblicati'?reelPublished():reelDeck(P);
   return `${head('Reel di prova','Carica, approva, programma','Carichi i video interi, Claude propone le clip, tu approvi: destra sì, sinistra no, tocco per l\'audio.')}<div style="margin-top:-30px">${mkTabs('reel')}</div>
     <div class="filters">${T.map(([k,l,n])=>`<button class="chip ${tab===k?'on':''}" data-ract="tab" data-k="${k}" type="button">${l}${n!==''?`<small>${n}</small>`:''}</button>`).join('')}</div>${body}`}
