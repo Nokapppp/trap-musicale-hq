@@ -266,7 +266,6 @@ h3{margin:0;font-size:14px;font-weight:700}
 .rcard.drag{transition:none}
 .rcard.back{transform:scale(.95);opacity:.55;pointer-events:none}
 .rcard video,.rcard img.po{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#111}
-.rcard .ov{position:absolute;left:9%;right:9%;top:15%;text-align:center;color:#fff;font-weight:700;font-size:19px;line-height:1.2;text-shadow:0 1px 2px rgba(0,0,0,.7),0 0 16px rgba(0,0,0,.35);white-space:pre-line;pointer-events:none}
 .rcard .mt{position:absolute;left:0;right:0;bottom:0;padding:40px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 10px;pointer-events:none}
 .rcard .mt b{font-size:13px}
 .rcard .st{position:absolute;top:18px;padding:4px 10px;border:2px solid #fff;color:#fff;font-weight:900;font-size:22px;letter-spacing:.08em;pointer-events:none}
@@ -962,10 +961,12 @@ function reelDeck(P){
       <button class="ok" data-ract="ok" type="button" aria-label="Approva">✓</button></div>
     ${S.reelWhy?`<div class="filters" id="rwhy" style="margin:4px 0 10px"><span class="note">Perché scartato?</span>${['Testo','Caption','Clip','Canzone','Altro'].map(m=>`<button class="chip" data-ract="why" data-k="${m}" type="button">${m}</button>`).join('')}</div>`:''}
     <p class="note" style="text-align:center;margin:0 0 14px" id="rcount"></p><div class="rinfo" id="rinfo"></div>`}
+// Il testo a schermo è già dentro l'anteprima: lo scriviamo a parte solo se è stato cambiato dopo la proposta.
+const rNuovo=r=>typeof r.testoProposto==='string'&&(r.testo||'')!==r.testoProposto;
 function rCardHtml(r,back){const v=RV[r.id];
   return `<div class="rcard ${back?'back':''}" data-id="${esc(r.id)}">${okThumb(r.thumb)?`<img class="po" src="${r.thumb}" alt="">`:''}
     ${v?`<video src="${v}" playsinline loop ${back?'':'autoplay'} muted></video>`:back?'':`<div class="ld">${r.previewId?'Carico il video…':'Anteprima non disponibile'}</div>`}
-    <div class="ov">${esc(r.testo||'')}</div><div class="mt"><b>${esc(rLabel(r))}</b><span>${esc(rDur(r))}</span></div>
+    <div class="mt"><b>${esc(rLabel(r))}</b><span>${esc(rDur(r))}</span></div>
     <div class="st ok">OK</div><div class="st no">NO</div>${back?'':`<div class="snd">${S.reelAudio?'Audio sì':'Audio no'}</div>`}</div>`}
 function mountDeck(){const d=$('deck');if(!d)return;const P=rBy('proposta');if(!P.length)return;const top=P[0];
   S.deckTop=top.id;d.innerHTML=(P[1]?rCardHtml(P[1],true):'')+rCardHtml(top,false);
@@ -973,8 +974,8 @@ function mountDeck(){const d=$('deck');if(!d)return;const P=rBy('proposta');if(!
   bindSwipe(el);deckInfo();P.slice(0,3).forEach(loadPreview)}
 function deckInfo(){const P=rBy('proposta'),r=P[0];if(!r)return;const c=$('rcount'),i=$('rinfo');
   if(c)c.textContent='1 di '+P.length+(r.sorgente?' · da '+r.sorgente:'');
-  if(i)i.innerHTML=`<div><div class="lab">Caption</div><div class="cap">${esc(r.caption||'—')}</div></div>${r.perche?`<p class="note" style="margin:0">Perché: ${esc(r.perche)}</p>`:''}`;
-  const el=document.querySelector('#deck .rcard:not(.back)');if(el){el.querySelector('.ov').textContent=r.testo||'';el.querySelector('.mt b').textContent=rLabel(r)}}
+  if(i)i.innerHTML=`${rNuovo(r)?`<div><div class="lab">Testo a schermo nuovo</div><div class="cap">${esc(r.testo||'nessuno')}</div><p class="note" style="margin:4px 0 0">Nel video vedi ancora quello vecchio: Claude lo cambia dopo l'ok.</p></div>`:''}<div><div class="lab">Caption</div><div class="cap">${esc(r.caption||'—')}</div></div>${r.perche?`<p class="note" style="margin:0">Perché: ${esc(r.perche)}</p>`:''}`;
+  const el=document.querySelector('#deck .rcard:not(.back)');if(el){el.querySelector('.mt b').textContent=rLabel(r)}}
 async function loadPreview(r){if(RV[r.id]||!r.previewId||RV['~'+r.id]||!(S.drive||{}).uploadUrl)return;RV['~'+r.id]=1;
   try{const idToken=await firebase.auth().currentUser.getIdToken();
     const res=await fetch(S.drive.uploadUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken,action:'reelPreview',id:r.previewId})});
