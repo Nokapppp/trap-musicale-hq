@@ -173,13 +173,14 @@ function smista() {
 }
 /* ---------- reel di prova ----------
  * Cartelle in "Trap Musicale HQ / Reel di prova":
- *   Da lavorare/{Live,Suonato,Studio,Backstage}  video interi
+ *   Da lavorare/{Live,Storie,Backstage,Studio,Ufficiali}  video interi
  *   Proposte/   la skill mette qui <lotto>.json + le anteprime (mp4 leggeri)
  *   Pronti/     la skill mette qui le clip finali, nome file = id del reel (es. 20261220_live_ansedonia_ansedonia_01.mp4)
  *   Pubblicati/ Lavorati/
  * Ogni 15 minuti (dentro "smista"): importa le proposte nel sito, segna "pronto" i reel renderizzati
  * e scrive coda.json (lo stato di tutti i reel) che la skill legge. */
-const REEL_FMT = ['Live', 'Suonato', 'Studio', 'Backstage'];
+// Nel sito Live si chiama "Concerto", Storie "Video storie" e Ufficiali "Video ufficiali": le chiavi restano i nomi delle cartelle.
+const REEL_FMT = ['Live', 'Storie', 'Backstage', 'Studio', 'Ufficiali'];
 const REEL_SUB = ['Da lavorare', 'Proposte', 'Pronti', 'Pubblicati', 'Lavorati'];
 function reelCartelle_() {
   const root = cartella_(DriveApp.getFolderById(prop_('ROOT_ID')), 'Reel di prova'), o = { root: root };
@@ -266,7 +267,7 @@ function reelUpload_(b, email) {
   return { ok: true, uploadUrl: loc, name: name, folder: fmt + '/' + dir.getName() };
 }
 // Palinsesto fisso (ora di Roma). Se all'orario non c'è un reel pronto di quel format, lo slot salta.
-const REEL_SLOT = [[0, 'Live'], [3, 'Studio'], [6, 'Live'], [9, 'Backstage'], [12, 'Live'], [15, 'Suonato'], [18, 'Live'], [21, 'Suonato']];
+const REEL_SLOT = [[0, 'Live'], [3, 'Studio'], [6, 'Storie'], [9, 'Backstage'], [12, 'Live'], [15, 'Storie'], [18, 'Live'], [21, 'Ufficiali']];
 // Anteprima per lo swipe nel sito: solo file dentro "Reel di prova", fino a 15 MB.
 function reelPreview_(id) {
   const f = DriveApp.getFileById(String(id || ''));

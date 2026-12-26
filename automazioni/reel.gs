@@ -3,7 +3,7 @@
  * Va nello stesso progetto Apps Script di drive.gs e social.gs.
  *
  * Palinsesto fisso (ora di Roma), REEL_SLOT in drive.gs:
- *   00 Live · 03 Studio · 06 Live · 09 Backstage · 12 Live · 15 Suonato · 18 Live · 21 Suonato
+ *   00 Live · 03 Studio · 06 Storie · 09 Backstage · 12 Live · 15 Storie · 18 Live · 21 Ufficiali
  * A ogni slot pubblica il primo reel "pronto" di quel format come reel di prova.
  * Se non c'è, lo slot salta: niente slittamento, niente altro format.
  *

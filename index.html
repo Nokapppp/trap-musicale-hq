@@ -408,8 +408,8 @@ const SPEC={
   reels:{one:'Reel di prova',fields:r=>[
     {k:'testo',l:'Testo a schermo',t:'textarea',full:1,ph:'Il gancio dei primi 3 secondi'},
     {k:'caption',l:'Caption',t:'textarea',full:1},
-    {k:'format',l:'Format',t:'select',o:RFMT.map(x=>[x,x])},{k:'canzone',l:'Canzone',t:'text'},
-    {k:'luogo',l:'Luogo (solo Live)',t:'text'}]},
+    {k:'format',l:'Format',t:'select',o:RFMT.map(x=>[x,rFmt(x)])},{k:'canzone',l:'Canzone',t:'text'},
+    {k:'luogo',l:'Luogo (solo Concerto)',t:'text'}]},
   tasks:{one:'attività',fields:t=>[
     {k:'title',l:'Cosa va fatto',t:'text',req:1,full:1,ph:'Es. Mandare il master al distributore'},
     {k:'owner',l:'Responsabile',t:'person'},{k:'due',l:'Entro il',t:'date'},
@@ -940,12 +940,14 @@ try{drawBg();makeGrain()}catch(e){}
 
 /* ====================== reel di prova ====================== */
 // Palinsesto fisso (ora di Roma): a ogni orario esce il primo reel pronto di quel format; se non c'è, lo slot salta.
-const RFMT=['Live','Suonato','Studio','Backstage'];
-const RSLOT=[[0,'Live'],[3,'Studio'],[6,'Live'],[9,'Backstage'],[12,'Live'],[15,'Suonato'],[18,'Live'],[21,'Suonato']];
+// Le chiavi sono i nomi delle cartelle in Drive (devono combaciare con REEL_FMT e REEL_SLOT in drive.gs); RNAME è il nome mostrato.
+const RFMT=['Live','Storie','Backstage','Studio','Ufficiali'];
+const RNAME={Live:'Concerto',Storie:'Video storie',Ufficiali:'Video ufficiali'},rFmt=f=>RNAME[f]||f||'';
+const RSLOT=[[0,'Live'],[3,'Studio'],[6,'Storie'],[9,'Backstage'],[12,'Live'],[15,'Storie'],[18,'Live'],[21,'Ufficiali']];
 const RNEED=RFMT.reduce((o,f)=>(o[f]=RSLOT.filter(s=>s[1]===f).length,o),{});
 const rOrd=(a,b)=>(a.ordine||a.createdAt||0)-(b.ordine||b.createdAt||0)||String(a.id).localeCompare(String(b.id));
 const rBy=st=>S.reels.filter(r=>r.stato===st).sort(rOrd);
-const rLabel=r=>[r.format,r.canzone,r.format==='Live'?r.luogo:''].filter(Boolean).join(' · ');
+const rLabel=r=>[rFmt(r.format),r.canzone,r.format==='Live'?r.luogo:''].filter(Boolean).join(' · ');
 const rDur=r=>r.durata?Math.round(r.durata)+' s':'';
 const RV={};// anteprime già scaricate: id → url
 function viewReel(){const P=rBy('proposta'),tab=S.reelTab||(P.length?'approva':'carica');
@@ -1008,10 +1010,10 @@ function reelSlots(n){const Q={};RFMT.forEach(f=>Q[f]=rBy('pronto').filter(r=>r.
   return out}
 function reelSchedule(){const pr=rBy('pronto'),ap=rBy('approvato');
   const cov=RFMT.map(f=>{const n=pr.filter(r=>r.format===f).length,g=Math.floor(n/RNEED[f]);
-    return `<div><span class="lab">${f}</span><b class="${g<2?'lo':''}">${g} ${g===1?'giorno':'giorni'}</b><span class="note">${n} pronti · ${RNEED[f]} al giorno</span></div>`}).join('');
+    return `<div><span class="lab">${rFmt(f)}</span><b class="${g<2?'lo':''}">${g} ${g===1?'giorno':'giorni'}</b><span class="note">${n} pronti · ${RNEED[f]} al giorno</span></div>`}).join('');
   const day=t=>{const a=new Date();a.setHours(0,0,0,0);const k=Math.round((new Date(t).setHours(0,0,0,0)-a)/864e5);return k===0?'Oggi':k===1?'Domani':t.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'})};
   const rows=reelSlots(16).map(s=>`<div class="row ${s.r?'':'done'}"><div class="d"><b>${String(s.t.getHours()).padStart(2,'0')}:00</b><small>${esc(day(s.t))}</small></div>
-    <div class="main" ${s.r?`data-act="open" data-col="reels" data-id="${esc(s.r.id)}"`:''}><div class="t">${s.r?esc(s.r.testo||s.r.id):'Salta: nessun '+esc(s.format)+' pronto'}</div><div class="m">${esc(s.r?rLabel(s.r):s.format)}</div></div>
+    <div class="main" ${s.r?`data-act="open" data-col="reels" data-id="${esc(s.r.id)}"`:''}><div class="t">${s.r?esc(s.r.testo||s.r.id):'Salta: nessun reel '+esc(rFmt(s.format))+' pronto'}</div><div class="m">${esc(s.r?rLabel(s.r):rFmt(s.format))}</div></div>
     <div class="side">${s.r?`<button class="linkish" data-ract="skip" data-id="${esc(s.r.id)}" type="button">Togli</button>`:''}</div></div>`).join('');
   const c=S.reelCfg||{},st=c.pausa?'In pausa':c.attivo?'Attiva':'Spenta';
   const ctl=`<section><div class="sec-head"><h2>Pubblicazione: ${st}</h2>${S.isOwner?(c.pausa?`<button class="btn sm" data-ract="cfg" data-k="riprendi" type="button">Togli la pausa</button>`:`<button class="btn sm ${c.attivo?'ghost':''}" data-ract="cfg" data-k="${c.attivo?'spegni':'accendi'}" type="button">${c.attivo?'Spegni':'Accendi'}</button>`):''}</div>
@@ -1027,7 +1029,7 @@ const RUP_CHUNK=32*1024*1024,RUP_PAR=3;
 function reelUploadForm(){const dr=S.drive||{};if(!dr.uploadUrl)return `<div class="status-note">Drive non è ancora collegato.</div>`;const u=S.rup||{};
   const songs=[...new Set(S.reels.map(r=>r.canzone).filter(Boolean))],places=[...new Set(S.reels.map(r=>r.luogo).filter(Boolean))];
   return `<section><form class="upl" id="rupform">
-    <div class="filters" style="margin:0 0 6px">${RFMT.map(f=>`<button class="chip ${u.format===f?'on':''}" data-ract="rfmt" data-k="${f}" type="button">${f}</button>`).join('')}</div>
+    <div class="filters" style="margin:0 0 6px">${RFMT.map(f=>`<button class="chip ${u.format===f?'on':''}" data-ract="rfmt" data-k="${f}" type="button">${rFmt(f)}</button>`).join('')}</div>
     <div class="form"><label>Canzone<input id="ru-song" list="ru-songs" maxlength="60" required placeholder="Es. Ansedonia" value="${esc(u.canzone||'')}"></label>
       ${u.format==='Live'?`<label>Luogo<input id="ru-place" list="ru-places" maxlength="60" required placeholder="Es. Orbetello" value="${esc(u.luogo||'')}"></label>`:''}</div>
     <datalist id="ru-songs">${songs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="ru-places">${places.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
@@ -1038,7 +1040,7 @@ function reelUploadForm(){const dr=S.drive||{};if(!dr.uploadUrl)return `<div cla
   </form></section>`}
 async function reelUpload(){if(S.rupBusy)return;const u=S.rup=S.rup||{};u.canzone=$('ru-song').value.trim();u.luogo=$('ru-place')?$('ru-place').value.trim():'';
   const files=[...$('ru-file').files];
-  if(!u.format){toast('Scegli prima il format: Live, Suonato, Studio o Backstage');return}if(!u.canzone){toast('Scrivi la canzone');return}if(u.format==='Live'&&!u.luogo){toast('Scrivi il luogo del live');return}
+  if(!u.format){toast('Scegli prima il format: '+RFMT.map(rFmt).join(', '));return}if(!u.canzone){toast('Scrivi la canzone');return}if(u.format==='Live'&&!u.luogo){toast('Scrivi il luogo del concerto');return}
   if(!files.length){toast('Scegli almeno un video');return}const isV=f=>/^video\//.test(f.type)||/\.(mov|mp4|m4v|mkv|webm|avi|mts|hevc)$/i.test(f.name),nv=files.find(f=>!isV(f));if(nv){toast(nv.name+' non è un video');return}
   S.rupBusy=true;$('ru-btn').disabled=true;$('ru-prog').hidden=false;let ok=0;const tot=files.reduce((a,f)=>a+f.size,0);
   const done={},show=()=>{const d=Object.values(done).reduce((a,x)=>a+x,0),n=Object.keys(done).length;$('ru-txt').textContent=`Carico ${Math.min(n,files.length)} di ${files.length} video · ${Math.round(d/tot*100)}% (${Math.round(d/1048576)} di ${Math.round(tot/1048576)} MB)`;$('ru-bar').style.width=Math.round(d/tot*100)+'%'};
@@ -1060,7 +1062,7 @@ async function reelUpload(){if(S.rupBusy)return;const u=S.rup=S.rup||{};u.canzon
     done[f.name+f.size]=f.size;show()};
   // più video insieme (3 alla volta) e pezzi da 32 MB: meno attese tra un pezzo e l'altro
   const queue=files.slice();await Promise.all(Array.from({length:Math.min(RUP_PAR,files.length)},async()=>{while(queue.length)await one(queue.shift())}));
-  S.rupBusy=false;u.msg=`${ok} di ${files.length} video caricati in ${u.format} · ${u.format==='Live'?u.luogo+' - ':''}${u.canzone}`;$('ru-txt').textContent=u.msg;$('ru-bar').style.width='100%';$('ru-btn').disabled=false;$('ru-file').value='';$('ru-lab').textContent='Scegli i video';toast(u.msg)}
+  S.rupBusy=false;u.msg=`${ok} di ${files.length} video caricati in ${rFmt(u.format)} · ${u.format==='Live'?u.luogo+' - ':''}${u.canzone}`;$('ru-txt').textContent=u.msg;$('ru-bar').style.width='100%';$('ru-btn').disabled=false;$('ru-file').value='';$('ru-lab').textContent='Scegli i video';toast(u.msg)}
 document.addEventListener('submit',e=>{if(e.target.id==='rupform'){e.preventDefault();reelUpload()}});
 document.addEventListener('change',e=>{if(e.target.id==='ru-file'){const n=e.target.files.length,mb=[...e.target.files].reduce((a,f)=>a+f.size,0)/1048576;$('ru-lab').textContent=n?`${n} video · ${mb>1024?(mb/1024).toFixed(1)+' GB':Math.round(mb)+' MB'}`:'Scegli i video'}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ract]');if(!b)return;const a=b.dataset.ract;
